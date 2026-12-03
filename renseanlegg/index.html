@@ -55,7 +55,7 @@ details.hist{border-top:1px solid var(--line);padding:10px 0}details.hist summar
 <section id="day" class="hidden"><div class="card"><div class="row"><h2 style="margin:0" id="dayTitle"></h2><button class="btn" id="dayBack"></button></div><p class="muted" id="dayInfo"></p></div><div id="dayRows"></div><div class="card hidden" id="dayDelCard"><button class="btn red" id="dayDel" style="width:100%"></button></div></section>
 <section id="run" class="hidden"><div class="card"><div class="row"><b id="progressText"></b><span class="muted" id="runInfo"></span></div><div class="progress" style="margin-top:10px"><i id="bar"></i></div></div><div id="points"></div><div class="card"><button class="btn ok" id="finishBtn" style="width:100%"></button><button class="btn red" id="cancelBtn" style="width:100%;margin-top:10px"></button></div></section>
 <section id="admin" class="hidden"><div class="card"><div class="row"><h2 style="margin:0" id="admTitle"></h2><button class="btn" id="admClose"></button></div><p class="muted" id="admHelp"></p></div><div class="card" id="admList"></div><div class="card"><label id="iceLbl"></label><input id="iceTime" type="time"></div><div class="card"><label id="phLimLbl"></label><input id="phLimit" type="text" inputmode="decimal"><label id="phTimeLbl"></label><input id="phTime" type="time"></div></section>
-<footer class="appFooter">Renseanlegg v1.5.0<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
+<footer class="appFooter">Renseanlegg v1.5.1<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
 </main><div class="toast" id="toast"></div>
 <input id="fileIn" type="file" accept="image/*" capture="environment" class="hidden">
 <script>
@@ -100,9 +100,9 @@ async function loadAll(){
 }
 /* niedokończona kontrola z wczoraj lub starsza zamyka się automatycznie o północy (czerwony X) */
 async function closeStale(){
- const td=ymd(new Date()),st=runs.filter(r=>r.date<td&&!r.finishedAt&&!r.abandonedAt);
- if(!st.length||!me)return;
- await mutate(rs=>{for(const r of rs)if(r.date<td&&!r.finishedAt&&!r.abandonedAt)r.abandonedAt=new Date(r.date+'T23:59:59').toISOString();return rs});
+ const td=ymd(new Date()),full=r=>doneCount(r)>=activePts().length&&!pendingRe(r).length,need=r=>r.date<td&&!r.finishedAt&&(!r.abandonedAt||full(r));
+ if(!runs.some(need)||!me)return;
+ await mutate(rs=>{for(const r of rs)if(need(r)){const end=new Date(r.date+'T23:59:59').toISOString();if(full(r)){const last=Object.values(r.items||{}).map(i=>i.doneAt).filter(Boolean).sort().pop();r.finishedAt=last||end;r.autoClosed=true;delete r.abandonedAt}else r.abandonedAt=end}return rs});
 }
 /* historia trzymana 30 dni: starsze wpisy i ich zdjęcia są usuwane */
 async function cleanup(){

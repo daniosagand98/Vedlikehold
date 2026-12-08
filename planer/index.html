@@ -64,7 +64,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 <div class="chips" id="sorts" style="margin:0 0 8px"><span class="muted" id="sortLbl" style="align-self:center;font-size:13px;margin-right:2px"></span><button class="chip on" data-s="prio"></button><button class="chip" data-s="date"></button><button class="chip" data-s="num"></button></div>
 <div id="note" class="muted" style="font-size:13px;margin:0 2px 8px"></div>
 <div id="list"></div>
-<footer class="appFooter">Planer v1.6.0<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
+<footer class="appFooter">Planer v1.7.0<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
 </main>
 <div class="modal" id="addModal"><div class="sheet"><h2 id="nHead" style="margin:0 0 6px"></h2><label class="btn" id="pdfLbl" style="display:block;text-align:center;margin:8px 0 4px;cursor:pointer;padding:12px">📄 <span id="pdfTxt"></span><input id="pdfIn" type="file" accept="application/pdf,.pdf" class="hidden"></label><label id="nLt"></label><input id="nTitle" maxlength="140"><label id="nLo"></label><input id="nObj" maxlength="80" placeholder="VF.50 Pakkeri"><label id="nLd"></label><textarea id="nDesc"></textarea><div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="nCancel" style="flex:1"></button><button class="btn primary" id="nSave" style="flex:1"></button></div></div></div>
 <div class="modal" id="histModal"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="histTitle" style="margin:0"></h2><button class="btn" id="histClose">✕</button></div><div id="histList" style="margin-top:10px;font-size:13px;line-height:1.6"></div></div></div>
@@ -99,6 +99,9 @@ const WF={Utworzone:{pl:'Utworzone',en:'Created',no:'Opprettet'},Zaplanowane:{pl
 let lang=(()=>{try{const l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('vf-language')||'pl';return I[l]?l:(l==='nb'?'no':'pl')}catch(e){return 'pl'}})();
 const t=()=>I[lang],ucf=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const PRW={high:0,med:1,low:2,'':3};
+let uid=null,favS=new Set(),ignS=new Set(),prefsNew=false;
+const isFav=j=>favS.has(j.nr),isIgn=j=>ignS.has(j.nr);
+async function savePrefs(){if(!uid)return;const {error}=await db.from('user_prefs').upsert({user_id:uid,planer:{fav:[...favS],ign:[...ignS]}},{onConflict:'user_id'});if(error)toast(t().err+': '+error.message)}
 let jobs=[],workers=['Daniel','Adam','Kenneth','Kevin','Tobias'],f='active',open=new Set(),wcfg={add:[],del:[]},profW=[];
 function rebuildW(){workers=[...new Set(['Daniel','Adam','Kenneth','Kevin','Tobias',...profW,...(wcfg.add||[])])].filter(w=>w!=='Karen'&&!(wcfg.del||[]).includes(w))}
 async function saveW(){const {error}=await db.from('app_state').upsert({id:11,payload:{workers:wcfg}},{onConflict:'id'});if(error)toast(t().err+': '+error.message)}
@@ -134,8 +137,8 @@ async function queueTr(j){const L=lang,key=j.nr+'|'+L;if(trBusy.has(key))return;
 /* ---- lista ---- */
 const dueOf=j=>j.eg.to||'9999';
 function passes(j){const m=my(j),s=m.status||'todo',q=$('q').value.trim().toLowerCase();
- if(f==='ign')return !!m.ign&&(!q||[j.nr,j.eg.title,j.eg.titlePl,objOf(j)].join(' ').toLowerCase().includes(q));if(m.ign)return false;
- if(f==='active'&&s==='done')return false;if(f==='done'&&s!=='done')return false;if(f==='fav'&&!m.fav)return false;if(f==='mine'&&(s==='done'||!(m.who||[]).includes(byName)))return false;
+ if(f==='ign')return isIgn(j)&&(!q||[j.nr,j.eg.title,j.eg.titlePl,objOf(j)].join(' ').toLowerCase().includes(q));if(isIgn(j))return false;
+ if(f==='active'&&s==='done')return false;if(f==='done'&&s!=='done')return false;if(f==='fav'&&!isFav(j))return false;if(f==='mine'&&(s==='done'||!(m.who||[]).includes(byName)))return false;
  if(q){const hay=[j.nr,j.eg.title,j.eg.titlePl,j.eg.titleEn,j.eg.desc,objOf(j),(m.who||[]).map(wl).join(' '),m.extName,m.need,m.note,j.eg.createdBy].join(' ').toLowerCase();if(!hay.includes(q))return false}return true}
 let sortKey=(()=>{try{return localStorage.getItem('planer-sort')||'prio'}catch(e){return 'prio'}})(),sortDir=(()=>{try{return Number(localStorage.getItem('planer-dir'))||1}catch(e){return 1}})();
 const numOf=j=>Number(String(j.nr).replace(/\D/g,''))||0;
@@ -148,7 +151,7 @@ function paintSort(){const T=t();$('sortLbl').textContent=T.sort;document.queryS
 $('sorts').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s===sortKey)sortDir=-sortDir;else{sortKey=b.dataset.s;sortDir=1}try{localStorage.setItem('planer-sort',sortKey);localStorage.setItem('planer-dir',String(sortDir))}catch(x){}paintSort();render()};
 function card(j){const T=t(),m=my(j),s=m.status||'todo',p=m.prio||'',op=open.has(j.nr),who=m.who||[],today=new Date().toISOString().slice(0,10),late=j.eg.to&&j.eg.to<today&&s!=='done';
  const title=txt(j,'t'),desc=txt(j,'d'),S=srcLang(j),translated=S!==lang&&j.eg['title'+ucf(lang)]!==undefined;
- let h=`<div class="card ${p?'p-'+p:''} s-${s}" data-nr="${esc(j.nr)}"><div class="head" data-tog><button class="star ${m.fav?'on':''}" data-star aria-label="fav">${m.fav?'★':'☆'}</button><div class="ttl"><b>${esc(title)}</b><small>#${esc(j.nr)} · ${esc(objOf(j))}${j.manual?' · '+T.own:''}</small><div class="badges">${p?`<span class="badge">${T.pr[p]}</span>`:''}<span class="badge ${s==='done'?'ok':s==='wait'?'warn':''}">${T.st[s]}</span>${who.map(w=>`<span class="badge who">${w==='__ext'?'':'👤 '}${esc(wl(w))}${w==='__ext'&&m.extName?': '+esc(m.extName):''}</span>`).join('')}${j.eg.to?`<span class="badge ${late?'red':''}">${T.due} ${dm(j.eg.to)}</span>`:''}${(j.eg.pics||0)?`<span class="badge">📷 ${j.eg.pics}</span>`:''}${m.need?'<span class="badge warn">🧰</span>':''}${m.note?'<span class="badge">💬</span>':''}</div>${s==='done'&&m.doneAt?`<div class="del">${T.delIn.replace('%n',Math.max(0,Math.ceil(KEEP-(Date.now()-new Date(m.doneAt))/864e5)))}</div>`:''}</div></div>`;
+ let h=`<div class="card ${p?'p-'+p:''} s-${s}" data-nr="${esc(j.nr)}"><div class="head" data-tog><button class="star ${isFav(j)?'on':''}" data-star aria-label="fav">${isFav(j)?'★':'☆'}</button><div class="ttl"><b>${esc(title)}</b><small>#${esc(j.nr)} · ${esc(objOf(j))}${j.manual?' · '+T.own:''}</small><div class="badges">${p?`<span class="badge">${T.pr[p]}</span>`:''}<span class="badge ${s==='done'?'ok':s==='wait'?'warn':''}">${T.st[s]}</span>${who.map(w=>`<span class="badge who">${w==='__ext'?'':'👤 '}${esc(wl(w))}${w==='__ext'&&m.extName?': '+esc(m.extName):''}</span>`).join('')}${j.eg.to?`<span class="badge ${late?'red':''}">${T.due} ${dm(j.eg.to)}</span>`:''}${(j.eg.pics||0)?`<span class="badge">📷 ${j.eg.pics}</span>`:''}${m.need?'<span class="badge warn">🧰</span>':''}${m.note?'<span class="badge">💬</span>':''}</div>${s==='done'&&m.doneAt?`<div class="del">${T.delIn.replace('%n',Math.max(0,Math.ceil(KEEP-(Date.now()-new Date(m.doneAt))/864e5)))}</div>`:''}</div></div>`;
  if(op){const pics=j.eg.pics||0;
   h+=`<div class="body"><div class="eg" style="margin-top:0"><b>EG</b>${j.manual?' ('+T.own+')':''}<br>${desc?esc(desc)+'<br>':''}${translated?`<span class="orig">${T.orig}: ${esc(j.eg.title)}${j.eg.desc?' – '+esc(j.eg.desc):''}<br>(${T.tr})</span><br>`:''}${T.rep}: ${esc(j.eg.createdBy||'—')} · ${esc(dm(j.eg.created))}${j.eg.from||j.eg.to?`<br>${T.term}: ${esc(dm(j.eg.from))} – ${esc(dm(j.eg.to))}`:''}${j.manual?'':`<br>${T.egSt}: ${esc((WF[j.eg.wf]||{})[lang]||j.eg.wf||'—')}${j.eg.objStatus?' · '+esc(j.eg.objStatus):''}${j.eg.resp?' · '+T.resp+': '+esc(j.eg.resp):''}<br><a href="${EG}${esc(j.nr)}" target="_blank" rel="noopener">${T.openEg}</a>`}</div>
   ${pics?`<div class="gal">${Array.from({length:pics},(_,i)=>`<img data-ph="${i+1}" loading="lazy" src="${photoUrl(j,i+1)}" alt="${T.photos}">`).join('')}</div>`:''}
@@ -159,11 +162,11 @@ function card(j){const T=t(),m=my(j),s=m.status||'todo',p=m.prio||'',op=open.has
   <label>${T.lNeed}</label><textarea data-t="need" placeholder="${esc(T.phNeed)}">${esc(m.need||'')}</textarea>${trNote(j,'need')}
   <label>${T.lNote}</label><textarea data-t="note">${esc(m.note||'')}</textarea>${trNote(j,'note')}
   ${(m.log&&m.log.length)?`<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🕘 ${T.hist} (${m.log.length})</summary><div style="font-size:13px;line-height:1.7;margin-top:6px">${[...m.log].reverse().map(l=>`<div><span class="muted">${fdt(l.t)} · ${esc(l.by)}</span> — ${esc(evText(l))}</div>`).join('')}</div></details>`:''}
-  <div class="acts" style="margin-top:10px;display:flex;gap:6px"><button class="btn" data-print>🖨 ${T.print}</button><button class="btn" data-ign>${m.ign?T.unIgn:T.ignBtn}</button><button class="btn red" data-del>🗑 ${T.del}</button></div></div>`}
+  <div class="acts" style="margin-top:10px;display:flex;gap:6px"><button class="btn" data-print>🖨 ${T.print}</button><button class="btn" data-ign>${isIgn(j)?T.unIgn:T.ignBtn}</button><button class="btn red" data-del>🗑 ${T.del}</button></div></div>`}
  return h+'</div>'}
 function applyText(){const T=t();paintSort();document.documentElement.lang=lang==='no'?'nb':lang;$('q').placeholder=T.search;document.querySelectorAll('#chips .chip').forEach(b=>b.textContent=T[b.dataset.f]);$('pdfTxt').textContent=T.pdfBtn;
  $('nHead').textContent=T.nHead;$('nLt').textContent=T.nT;$('nLo').textContent=T.nO;$('nLd').textContent=T.nD;$('nCancel').textContent=T.cancel;$('nSave').textContent=T.add}
-function render(){const T=t(),vj=jobs.filter(j=>!my(j).ign),act=vj.filter(j=>(my(j).status||'todo')!=='done').length;$('sub').textContent=T.sub.replace('%a',act).replace('%t',vj.length);
+function render(){const T=t(),vj=jobs.filter(j=>!isIgn(j)),act=vj.filter(j=>(my(j).status||'todo')!=='done').length;$('sub').textContent=T.sub.replace('%a',act).replace('%t',vj.length);
  const list=jobs.filter(passes).sort(cmp);$('list').innerHTML=list.length?list.map(card).join(''):`<p class="muted" style="text-align:center;padding:30px">${T.none}</p>`}
 $('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('on',x===b));render()};
 $('q').addEventListener('input',render);
@@ -171,9 +174,9 @@ async function removeJob(j){const pics=j.eg.pics||0;if(pics){try{await db.storag
 $('list').addEventListener('click',async e=>{
  const ph=e.target.closest('[data-ph]');if(ph){openViewer(ph.src);return}
  const c=e.target.closest('.card');if(!c)return;const j=jobs.find(x=>x.nr===c.dataset.nr);if(!j)return;
- if(e.target.closest('[data-star]')){my(j).fav=!my(j).fav;logc(j,my(j).fav?'favOn':'favOff');save(j);render();return}
+ if(e.target.closest('[data-star]')){isFav(j)?favS.delete(j.nr):favS.add(j.nr);savePrefs();render();return}
  if(e.target.closest('[data-print]')){pickPrint(j);return}
- if(e.target.closest('[data-ign]')){my(j).ign=!my(j).ign;logc(j,my(j).ign?'ignOn':'ignOff');save(j);render();return}
+ if(e.target.closest('[data-ign]')){isIgn(j)?ignS.delete(j.nr):ignS.add(j.nr);savePrefs();render();return}
  if(e.target.closest('[data-del]')){if(!confirm(t().delQ))return;if(await removeJob(j))render();return}
  const seg=e.target.closest('.seg button');
  if(seg){const k=seg.parentElement.dataset.k,v=seg.dataset.v,m=my(j);if(k==='who'){const a=new Set(m.who||[]);if(a.has(v)){a.delete(v);logc(j,'whoDel','',v)}else{a.add(v);logc(j,'whoAdd','',v)}m.who=[...a]}else{const old=m[k]||(k==='status'?'todo':'');if(old!==v)logc(j,k,old,v);m[k]=v;if(k==='status'){if(v==='done')m.doneAt=new Date().toISOString();else delete m.doneAt}}save(j);render();return}
@@ -279,14 +282,16 @@ window.addEventListener('storage',e=>{if(e.key==='vf-language'&&I[e.newValue]){l
 if(parent!==window)try{parent.postMessage({type:'vf-language-request'},'*')}catch(e){}
 /* ---- start + sprzątanie zrobionych po 30 dniach ---- */
 (async()=>{applyText();
- const {data:{session}}=await db.auth.getSession();if(!session)return location.href=new URL('../',location.href).href;
+ const {data:{session}}=await db.auth.getSession();if(!session)return location.href=new URL('../',location.href).href;uid=session.user.id;
+ try{const {data:up}=await db.from('user_prefs').select('planer').eq('user_id',uid).maybeSingle();if(up&&up.planer){favS=new Set(up.planer.fav||[]);ignS=new Set(up.planer.ign||[])}else prefsNew=true}catch(e){}
  try{const {data:me}=await db.from('profiles').select('full_name').eq('id',session.user.id).maybeSingle();if(me&&me.full_name)byName=String(me.full_name).split(' ')[0]}catch(e){}
  try{const {data:ro}=await db.from('app_state').select('payload').eq('id',11).maybeSingle();profW=((ro&&ro.payload&&ro.payload.all)||[]).map(String)}catch(e){}
  try{const {data}=await db.from('profiles').select('full_name');const n=(data||[]).map(p=>String(p.full_name||'').split(' ')[0]).filter(Boolean);profW=[...new Set([...profW,...n])]}catch(e){}
  const {data,error}=await db.from('planner_jobs').select('*');if(error){$('list').innerHTML='<p class="muted">'+esc(error.message)+'</p>';return}
  try{const {data:ws}=await db.from('app_state').select('payload').eq('id',11).maybeSingle();if(ws&&ws.payload&&ws.payload.workers)wcfg=Object.assign({add:[],del:[]},ws.payload.workers)}catch(e){}rebuildW();
  jobs=(data||[]).filter(r=>!String(r.nr).startsWith('__')).map(r=>({nr:r.nr,eg:r.eg||{},my:r.my||{},manual:!!r.manual}));
- for(const j of [...jobs]){const m=my(j);if(m.status==='done'&&!m.ign){if(!m.doneAt){m.doneAt=new Date().toISOString();save(j)}else if(Date.now()-new Date(m.doneAt).getTime()>KEEP*864e5)await removeJob(j)}}
+ if(prefsNew&&uid===OWNER){for(const j of jobs){if(my(j).fav)favS.add(j.nr);if(my(j).ign)ignS.add(j.nr)}if(favS.size||ignS.size)savePrefs()}
+ for(const j of [...jobs]){const m=my(j);if(m.status==='done'&&!isIgn(j)){if(!m.doneAt){m.doneAt=new Date().toISOString();save(j)}else if(Date.now()-new Date(m.doneAt).getTime()>KEEP*864e5)await removeJob(j)}}
  render()})();
 </script>
 </body></html>

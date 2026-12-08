@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><script>(function(){var K="jk_RKqyz-5FxQvZfsHSeJcY28UxBF_zwf63",U="https://tpoyenlvzzkhtjkmazao.supabase.co/functions/v1/jarvis-ingest",S="planer",L="warning",n=0,seen={};
+function post(b){return fetch(U,{method:"POST",headers:{"Content-Type":"application/json","x-jarvis-key":K},body:JSON.stringify(b)});}
+function send(t,m,d,lv){try{t=String(t||"Błąd").slice(0,200);if(n>=10||/^Script error\.?$/.test(t))return;var f=t+"|"+String(m||"").slice(0,80);if(seen[f])return;seen[f]=1;n++;d=d||{};
+post({title:t,message:String(m||"").slice(0,3000),level:lv||L,source:S,url:location.href,ref:d.ref?String(d.ref):undefined,details:d}).catch(function(){});}catch(e){}}
+window.addEventListener("error",function(e){if(e&&e.message)send(e.message,(e.error&&e.error.stack)||"",{file:String(e.filename||"").split("?")[0],line:e.lineno,col:e.colno});});
+window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason||{};send("Nieobsłużony błąd: "+String(r.message||r).slice(0,160),r.stack||"",{});});
+window.JarvisReport=function(t,m,d,lv){send(t,m,d,lv||"error");};
+/* co usunięto / rozwiązano w Jarvisie — aplikacja stosuje to u siebie */
+var cache=null;window.JarvisSync=function(){if(cache&&Date.now()-cache.t<30000)return cache.p;var p=post({action:"sync"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});cache={t:Date.now(),p:p};return p;};
+function done(){try{return JSON.parse(localStorage.getItem("jarvis.sync."+S)||"{}")}catch(e){return{}}}function mark(o){try{localStorage.setItem("jarvis.sync."+S,JSON.stringify(o))}catch(e){}}
+window.JarvisSyncList=async function(list,opt){opt=opt||{};var id=opt.id||"id",st=opt.status||"status",fx=opt.fixed||"fixed";try{var s=await window.JarvisSync();if(!s)return{list:list,changed:false};var del=new Set(s.delete||[]),fix=new Set(s.fixed||[]),seenF=done(),ch=false;
+var out=list.filter(function(r){if(del.has(String(r[id]))){ch=true;return false}return true}).map(function(r){var k=String(r[id]);if(fix.has(k)&&!seenF[k]){seenF[k]=1;if(r[st]!==fx){ch=true;var c=Object.assign({},r);c[st]=fx;return c}}return r});mark(seenF);return{list:out,changed:ch}}catch(e){return{list:list,changed:false}}};
+window.JarvisSyncTable=async function(client,table,fixedPatch){try{var s=await window.JarvisSync();if(!s)return;if(s.delete&&s.delete.length)await client.from(table).delete().in("id",s.delete);var seenF=done(),f=(s.fixed||[]).filter(function(k){return!seenF[k]});if(fixedPatch&&f.length){await client.from(table).update(fixedPatch).in("id",f);f.forEach(function(k){seenF[k]=1});mark(seenF);}}catch(e){}};
+})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07111f"><title>Planer</title>
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#07111f;--panel:#101d2f;--panel2:#15253a;--text:#f4f7fb;--muted:#9fb0c6;--accent:#2f80ed;--ok:#24b47e;--warn:#f0a73a;--danger:#e45858;--line:#263a52}
+*{box-sizing:border-box}html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(180deg,#07111f,#0b1727);color:var(--text);min-height:100vh}
+.app{max-width:820px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.top h1{margin:0;font-size:22px}.top small{color:var(--muted)}
+.iconbtn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:14px;width:46px;min-width:46px;height:46px;font-size:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;box-sizing:border-box}
+.muted{color:var(--muted)}.hidden{display:none!important}
+input,select,textarea{width:100%;background:#0b1727;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px;font-size:16px;font-family:inherit}
+textarea{min-height:76px;resize:vertical}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.bar{display:grid;gap:8px;margin-bottom:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700}
+.chip.on{background:var(--accent);border-color:var(--accent)}
+.sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sel select{padding:10px;font-size:14px}
+.grp{margin:16px 2px 6px;color:var(--muted);font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px}
+.card.p-high{border-left-color:var(--danger)}.card.p-med{border-left-color:var(--warn)}.card.p-low{border-left-color:var(--ok)}.card.s-done{opacity:.6}
+.head{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.star{background:none;border:0;font-size:26px;line-height:1;padding:2px 4px;color:#4b6079}.star.on{color:#ffd24a}
+.ttl{flex:1;min-width:0}.ttl b{display:block;font-size:16px;overflow-wrap:anywhere}.ttl small{color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.badge{font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:#1c3350;color:#cfe0f5}.badge.who{background:#1b3a63}.badge.red{background:#5a1d1d;color:#ffc4c4}.badge.ok{background:#134a35;color:#a6f0cf}.badge.warn{background:#5a4310;color:#ffd98a}
+.body{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-width:70px;border:1px solid var(--line);background:#0b1727;color:var(--text);border-radius:12px;padding:10px 6px;font-size:14px;font-weight:700}.seg button.on{background:var(--accent);border-color:var(--accent)}
+.seg.pr button.on[data-v=high]{background:var(--danger);border-color:var(--danger)}.seg.pr button.on[data-v=med]{background:var(--warn);border-color:var(--warn);color:#201400}.seg.pr button.on[data-v=low]{background:var(--ok);border-color:var(--ok)}
+.eg{background:#0b1727;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;font-size:13px;color:var(--muted);line-height:1.5}.eg b{color:var(--text)}.eg a{color:#7db4ff}
+.btn{border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:700;background:var(--panel2);color:var(--text)}.btn.primary{background:var(--accent);border-color:var(--accent)}.btn.red{background:#5a1d1d;border-color:#8a2c2c}
+.modal{position:fixed;inset:0;background:rgba(2,8,16,.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.modal.open{display:flex}.sheet{background:#0d1d31;border:1px solid var(--line);border-radius:20px;padding:18px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0e2a1e;color:#bff3da;border:1px solid #1d6e4d;border-radius:14px;padding:12px 18px;z-index:99;display:none;max-width:90%}
+.appFooter{text-align:center;color:var(--muted);font-size:12px;margin-top:24px;line-height:1.6}.appFooter a{color:inherit}
+.top{align-items:center}.top .iconbtn{flex:0 0 46px;width:46px;height:46px;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
+.hdrBtn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:14px;width:46px;min-width:46px;height:46px;font-size:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;box-sizing:border-box}
+.gal{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}.gal img{height:130px;width:auto;border-radius:10px;border:1px solid var(--line);flex:0 0 auto;cursor:zoom-in;background:#0b1727;min-width:60px}
+.acts .btn{flex:1 1 0;min-width:0;padding:12px 4px;font-size:14px;white-space:nowrap}
+.orig{color:var(--muted);font-size:12px;margin-top:6px}.del{color:#ffb4b4;font-size:12px;margin-top:6px}
+#viewer{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.95);display:none;align-items:center;justify-content:center;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}#viewer.open{display:flex}#viewer img{max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:center;pointer-events:none}#viewer button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:22px;z-index:1}
+</style>
+</head>
+<body><main class="app">
+<header class="top"><button class="iconbtn" id="homeBtn" aria-label="Lobby">🏠</button><div style="flex:1"><h1>Planer</h1><small id="sub"></small></div><button class="iconbtn" id="histBtn" aria-label="hist">🕘</button><button class="iconbtn" id="addBtn" aria-label="+">+</button></header>
+<div class="bar"><input id="q" type="search"><div class="chips" id="chips"><button class="chip on" data-f="active"></button><button class="chip" data-f="fav"></button><button class="chip" data-f="mine"></button><button class="chip" data-f="all"></button><button class="chip" data-f="done"></button><button class="chip" data-f="ign"></button></div></div>
+<div class="chips" id="sorts" style="margin:0 0 8px"><span class="muted" id="sortLbl" style="align-self:center;font-size:13px;margin-right:2px"></span><button class="chip on" data-s="prio"></button><button class="chip" data-s="date"></button><button class="chip" data-s="num"></button></div>
+<div id="note" class="muted" style="font-size:13px;margin:0 2px 8px"></div>
+<div id="list"></div>
+<footer class="appFooter">Planer v1.5.3<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
+</main>
+<div class="modal" id="addModal"><div class="sheet"><h2 id="nHead" style="margin:0 0 6px"></h2><label class="btn" id="pdfLbl" style="display:block;text-align:center;margin:8px 0 4px;cursor:pointer;padding:12px">📄 <span id="pdfTxt"></span><input id="pdfIn" type="file" accept="application/pdf,.pdf" class="hidden"></label><label id="nLt"></label><input id="nTitle" maxlength="140"><label id="nLo"></label><input id="nObj" maxlength="80" placeholder="VF.50 Pakkeri"><label id="nLd"></label><textarea id="nDesc"></textarea><div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="nCancel" style="flex:1"></button><button class="btn primary" id="nSave" style="flex:1"></button></div></div></div>
+<div class="modal" id="histModal"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="histTitle" style="margin:0"></h2><button class="btn" id="histClose">✕</button></div><div id="histList" style="margin-top:10px;font-size:13px;line-height:1.6"></div></div></div>
+<div id="viewer"><button type="button" aria-label="x">✕</button><img alt=""></div>
+<div class="toast" id="toast"></div>
+<script>
+const SB_URL='https://xgcowpifwmihuukjinuf.supabase.co',SB_KEY='sb_publishable_OvfeU9VHpQt-A8e8MX_ZQQ_tfMpQ3N_';
+const db=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const OWNER='16694995-03ae-48dc-b1cb-050b32b1a915',EG='https://alsakerfjordbruk.myview.cloud/record_ao.php?NR=',BUCKET='work-orders',KEEP=30;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+const I={
+pl:{lDesc:'Opis pracy',print:'Drukuj',prPick:'Język wydruku',prWait:'Przygotowuję wydruk…',prPop:'Zablokowano okno wydruku – zezwól na wyskakujące okna.',addW:'＋ Dodaj pracownika',delW:'− Usuń pracownika z listy',addWQ:'Imię nowego pracownika:',delWQ:'Imię pracownika do usunięcia z listy:',trN:'tłumaczenie',ign:'🚫 Ignorowane',ignBtn:'🚫 Ignoruj',unIgn:'↩ Przywróć na listę',sub:'%a aktywnych · %t razem',search:'Szukaj (numer, opis, obiekt, osoba…)',active:'🔥 Aktywne',hist:'Historia zmian',histAll:'Historia zmian',histNone:'Brak zmian.',ev:{ignOn:'Przeniesiono do ignorowanych',ignOff:'Przywrócono z ignorowanych',prio:'Priorytet',status:'Status',whoAdd:'Przydzielono',whoDel:'Zdjęto z pracy',favOn:'Dodano do ulubionych',favOff:'Usunięto z ulubionych',need:'Czego potrzeba',note:'Komentarz',ext:'Nazwa firmy',add:'Dodano pracę',pdf:'Dodano pracę z PDF'},ext:'🏢 Firma zewnętrzna',extName:'Nazwa firmy',sort:'Sortuj:',sPrio:'Priorytet',sDate:'Termin',sNum:'Numer #',fav:'⭐ Ulubione',mine:'👤 Przydzielone mi',all:'📋 Wszystkie',done:'✅ Zrobione',none:'Brak prac dla tych filtrów.',
+ pr:{high:'🔴 Wysoki',med:'🟠 Średni',low:'🟢 Niski',no:'brak'},st:{todo:'Do zrobienia',doing:'W trakcie',wait:'Czeka (materiał/osoba)',done:'✅ Zrobione'},
+ lPr:'Priorytet',lSt:'Status',lWho:'Przydzieleni pracownicy',lNeed:'🧰 Czego potrzeba do wykonania',phNeed:'materiały, narzędzia, osoby, zgoda, czas…',lNote:'💬 Komentarz',
+ rep:'Zgłosił',term:'Termin',egSt:'Status EG',resp:'odpowiedzialny',own:'własna praca',openEg:'Otwórz w EG ↗',del:'Usuń',delQ:'Usunąć tę pracę na stałe? Zniknie też z historii.',due:'do',
+ nHead:'Nowa praca',nT:'Tytuł',nO:'Obiekt / miejsce',nD:'Opis',cancel:'Anuluj',add:'Dodaj',needT:'Podaj tytuł',orig:'Oryginał',tr:'tłumaczenie automatyczne',delIn:'Zniknie za %n dn. (zrobione)',
+ pdfBtn:'Importuj z raportu PDF',pdfRead:'Czytam PDF…',pdfOk:'Dodano pracę z PDF (WO %n).',pdfDup:'Praca WO %n już jest w Planerze.',pdfFail:'Nie udało się odczytać PDF.',photos:'Zdjęcia',err:'Błąd'},
+en:{lDesc:'Job description',print:'Print',prPick:'Print language',prWait:'Preparing printout…',prPop:'Print window blocked – allow pop-ups.',addW:'＋ Add worker',delW:'− Remove worker from list',addWQ:'Name of the new worker:',delWQ:'Name of the worker to remove from the list:',trN:'translation',ign:'🚫 Ignored',ignBtn:'🚫 Ignore',unIgn:'↩ Restore to list',sub:'%a active · %t total',search:'Search (number, description, area, person…)',active:'🔥 Active',hist:'Change history',histAll:'Change history',histNone:'No changes.',ev:{ignOn:'Moved to ignored',ignOff:'Restored from ignored',prio:'Priority',status:'Status',whoAdd:'Assigned',whoDel:'Unassigned',favOn:'Added to favourites',favOff:'Removed from favourites',need:'What is needed',note:'Comment',ext:'Company name',add:'Job added',pdf:'Job added from PDF'},ext:'🏢 External company',extName:'Company name',sort:'Sort:',sPrio:'Priority',sDate:'Deadline',sNum:'Number #',fav:'⭐ Favourites',mine:'👤 Assigned to me',all:'📋 All',done:'✅ Done',none:'No jobs match these filters.',
+ pr:{high:'🔴 High',med:'🟠 Medium',low:'🟢 Low',no:'none'},st:{todo:'To do',doing:'In progress',wait:'Waiting (material/person)',done:'✅ Done'},
+ lPr:'Priority',lSt:'Status',lWho:'Assigned workers',lNeed:'🧰 What is needed to do it',phNeed:'materials, tools, people, permission, time…',lNote:'💬 Comment',
+ rep:'Reported by',term:'Deadline',egSt:'EG status',resp:'responsible',own:'own job',openEg:'Open in EG ↗',del:'Delete',delQ:'Delete this job permanently?',due:'by',
+ nHead:'New job',nT:'Title',nO:'Area / place',nD:'Description',cancel:'Cancel',add:'Add',needT:'Enter a title',orig:'Original',tr:'automatic translation',delIn:'Disappears in %n d (done)',
+ pdfBtn:'Import from PDF report',pdfRead:'Reading PDF…',pdfOk:'Job added from PDF (WO %n).',pdfDup:'Job WO %n is already in Planner.',pdfFail:'Could not read the PDF.',photos:'Photos',err:'Error'},
+no:{lDesc:'Beskrivelse',print:'Skriv ut',prPick:'Språk for utskrift',prWait:'Forbereder utskrift…',prPop:'Utskriftsvindu blokkert – tillat popup-vinduer.',addW:'＋ Legg til ansatt',delW:'− Fjern ansatt fra listen',addWQ:'Navn på ny ansatt:',delWQ:'Navn på ansatt som skal fjernes fra listen:',trN:'oversettelse',ign:'🚫 Ignorert',ignBtn:'🚫 Ignorer',unIgn:'↩ Gjenopprett til listen',sub:'%a aktive · %t totalt',search:'Søk (nummer, beskrivelse, område, person…)',active:'🔥 Aktive',hist:'Endringshistorikk',histAll:'Endringshistorikk',histNone:'Ingen endringer.',ev:{ignOn:'Flyttet til ignorerte',ignOff:'Gjenopprettet fra ignorerte',prio:'Prioritet',status:'Status',whoAdd:'Tildelt',whoDel:'Fjernet fra jobben',favOn:'Lagt til i favoritter',favOff:'Fjernet fra favoritter',need:'Hva trengs',note:'Kommentar',ext:'Bedriftsnavn',add:'Jobb lagt til',pdf:'Jobb lagt til fra PDF'},ext:'🏢 Ekstern bedrift',extName:'Navn på bedrift',sort:'Sorter:',sPrio:'Prioritet',sDate:'Frist',sNum:'Nummer #',fav:'⭐ Favoritter',mine:'👤 Tildelt meg',all:'📋 Alle',done:'✅ Ferdig',none:'Ingen jobber for disse filtrene.',
+ pr:{high:'🔴 Høy',med:'🟠 Middels',low:'🟢 Lav',no:'ingen'},st:{todo:'Å gjøre',doing:'Pågår',wait:'Venter (materiell/person)',done:'✅ Ferdig'},
+ lPr:'Prioritet',lSt:'Status',lWho:'Tildelte arbeidere',lNeed:'🧰 Hva trengs for å utføre',phNeed:'materiell, verktøy, folk, tillatelse, tid…',lNote:'💬 Kommentar',
+ rep:'Meldt av',term:'Frist',egSt:'EG-status',resp:'ansvarlig',own:'egen jobb',openEg:'Åpne i EG ↗',del:'Slett',delQ:'Slette denne jobben for godt?',due:'innen',
+ nHead:'Ny jobb',nT:'Tittel',nO:'Område / sted',nD:'Beskrivelse',cancel:'Avbryt',add:'Legg til',needT:'Skriv inn tittel',orig:'Original',tr:'automatisk oversettelse',delIn:'Forsvinner om %n d (ferdig)',
+ pdfBtn:'Importer fra PDF-rapport',pdfRead:'Leser PDF…',pdfOk:'Jobb lagt til fra PDF (WO %n).',pdfDup:'Jobb WO %n finnes allerede i Planer.',pdfFail:'Kunne ikke lese PDF.',photos:'Bilder',err:'Feil'}};
+const WF={Utworzone:{pl:'Utworzone',en:'Created',no:'Opprettet'},Zaplanowane:{pl:'Zaplanowane',en:'Planned',no:'Planlagt'},Rozpoczete:{pl:'Rozpoczęte',en:'Started',no:'Påbegynt'},Wykonane:{pl:'Wykonane',en:'Completed',no:'Utført'},'Do zaplanowania':{pl:'Do zaplanowania',en:'To be planned',no:'Skal planlegges'}};
+let lang=(()=>{try{const l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('vf-language')||'pl';return I[l]?l:(l==='nb'?'no':'pl')}catch(e){return 'pl'}})();
+const t=()=>I[lang],ucf=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const PRW={high:0,med:1,low:2,'':3};
+let jobs=[],workers=['Daniel','Adam','Kenneth','Kevin','Tobias'],f='active',open=new Set(),wcfg={add:[],del:[]},profW=[];
+function rebuildW(){workers=[...new Set(['Daniel','Adam','Kenneth','Kevin','Tobias',...profW,...(wcfg.add||[])])].filter(w=>w!=='Karen'&&!(wcfg.del||[]).includes(w))}
+async function saveW(){const {error}=await db.from('app_state').upsert({id:11,payload:{workers:wcfg}},{onConflict:'id'});if(error)toast(t().err+': '+error.message)}
+const toast=m=>{const x=$('toast');x.textContent=m;x.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>x.style.display='none',2600)};
+const my=j=>j.my||(j.my={});const wl=w=>w==='__ext'?t().ext:w;let byName='Daniel';
+function logc(j,ty,a,b){const m=my(j);(m.log=m.log||[]).push({t:new Date().toISOString(),by:byName,ty,a:a==null?'':String(a),b:b==null?'':String(b)});if(m.log.length>80)m.log=m.log.slice(-80)}
+function evText(l){const T=t(),n=T.ev[l.ty]||l.ty;const pv=v=>v?(T.pr[v]||v):T.pr.no,sv=v=>T.st[v]||v;
+ if(l.ty==='prio')return `${n}: ${pv(l.a)} → ${pv(l.b)}`;if(l.ty==='status')return `${n}: ${sv(l.a)} → ${sv(l.b)}`;
+ if(l.ty==='whoAdd'||l.ty==='whoDel')return `${n}: ${wl(l.b)}`;if(l.ty==='need'||l.ty==='note'||l.ty==='ext')return `${n}: ${l.b?'“'+l.b.slice(0,70)+(l.b.length>70?'…':'')+'”':'—'}`;return n}
+const fdt=iso=>{const d=new Date(iso),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes())}
+const dm=s=>s?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(2,4):'';
+const objOf=j=>j.eg.obj||'—';
+const photoUrl=(j,i)=>SB_URL+'/storage/v1/object/public/'+BUCKET+'/planer/'+encodeURIComponent(j.nr)+'/'+i+'.jpg';
+async function save(j){const {error}=await db.from('planner_jobs').upsert({nr:j.nr,eg:j.eg,my:j.my||{},manual:!!j.manual,updated_at:new Date().toISOString()},{onConflict:'nr'});if(error)toast(t().err+': '+error.message)}
+/* ---- język: tekst pracy w języku wybranym w lobby ---- */
+const W={pl:'i w na nie jest się do z że to po przy dla trzeba praca nowy nowa uszkodzony uszkodzona wymienić naprawić oraz przez jak lub ale czy proszę zepsuty zepsuta wyciek wycieka maszyna',no:'og på er det som av for ikke til en et med har den kan å ødelagte lekasje ruller hva her da ein eit seier sjå så skal må mangler defekt bytte bytt trenger vi dei de',en:'the and is to of in for on with not a an leak broken needs need please check replace this that are was it from at by'};
+const SETS={};for(const k in W)SETS[k]=new Set(W[k].split(' '));
+function detect(t){const tk=t.toLowerCase().match(/[a-zæøåäöüąćęłńóśźż]+/g)||[];const sc={pl:0,no:0,en:0};for(const w of tk)for(const k in sc)if(SETS[k].has(w))sc[k]++;if(/[ąćęłńśźż]/i.test(t))sc.pl+=3;if(/[æøå]/i.test(t))sc.no+=2;const e=Object.entries(sc).sort((a,b)=>b[1]-a[1]);return e[0][1]>0&&e[0][1]>e[1][1]?e[0][0]:''}
+
+const srcLang=j=>j.eg.src||(j.manual?(detect((j.eg.title||'')+' '+(j.eg.desc||''))||'pl'):'no');
+const trBusy=new Set();
+function txt(j,field){const orig=field==='t'?j.eg.title:j.eg.desc;if(!orig)return '';const S=srcLang(j);if(lang===S)return orig;const L=ucf(lang),tk='title'+L;if(j.eg[tk]===undefined){queueTr(j);return orig}return field==='t'?j.eg[tk]:(j.eg['desc'+L]||orig)}
+function chunks(s){const parts=s.split(/(?<=[.!?\n])\s+/),out=[];let cur='';for(const p of parts){if((cur+' '+p).length>420&&cur){out.push(cur);cur=p}else cur=cur?cur+' '+p:p}if(cur)out.push(cur);return out.flatMap(c=>{const r=[];for(let i=0;i<c.length;i+=420)r.push(c.slice(i,i+420));return r})}
+async function mt(q,src,tgt){for(const tc of (tgt==='no'?['no','nb']:[tgt])){const sc=src==='no'?(tc==='nb'?'nb':'no'):src;const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+sc+'|'+tc);const j=await r.json();const x=j&&j.responseData&&j.responseData.translatedText;if(x&&!/MYMEMORY WARNING|INVALID/i.test(x)&&String(j.responseStatus)==='200')return x}throw new Error('mt')}
+async function translateText(s,src,tgt){const caps=s===s.toUpperCase()&&/[A-ZÆØÅĄĆĘŁŃÓŚŹŻ]/.test(s),base=caps?s.toLowerCase():s,out=[];for(const c of chunks(base))out.push(await mt(c,src,tgt));let r=out.join(' ');if(caps)r=r.charAt(0).toUpperCase()+r.slice(1);return r}
+const noteBusy=new Set();
+function trNote(j,k){const m=my(j),src=(m[k]||'').trim();if(!src)return '';const S=detect(src)||'pl';if(S===lang)return '';const c=(m.tr&&m.tr[lang]&&m.tr[lang][k]);
+ if(c&&c.s===src)return `<div class="orig">🌐 ${esc(c.t)} <i>(${t().trN})</i></div>`;
+ const key=j.nr+'|'+k+'|'+lang;if(!noteBusy.has(key)){noteBusy.add(key);const L=lang;translateText(src,S,L).then(async r=>{m.tr=m.tr||{};(m.tr[L]=m.tr[L]||{})[k]={s:src,t:r};await save(j);render()}).catch(e=>console.warn('trn',e)).finally(()=>noteBusy.delete(key))}
+ return ''}
+async function queueTr(j){const L=lang,key=j.nr+'|'+L;if(trBusy.has(key))return;trBusy.add(key);
+ try{const S=srcLang(j),cap=ucf(L);const ti=await translateText(j.eg.title,S,L);const de=j.eg.desc?await translateText(j.eg.desc,S,L):'';j.eg['title'+cap]=ti;if(de)j.eg['desc'+cap]=de;await save(j);render()}catch(e){console.warn('tr',e)}finally{trBusy.delete(key)}}
+/* ---- lista ---- */
+const dueOf=j=>j.eg.to||'9999';
+function passes(j){const m=my(j),s=m.status||'todo',q=$('q').value.trim().toLowerCase();
+ if(f==='ign')return !!m.ign&&(!q||[j.nr,j.eg.title,j.eg.titlePl,objOf(j)].join(' ').toLowerCase().includes(q));if(m.ign)return false;
+ if(f==='active'&&s==='done')return false;if(f==='done'&&s!=='done')return false;if(f==='fav'&&!m.fav)return false;if(f==='mine'&&(s==='done'||!(m.who||[]).includes('Daniel')))return false;
+ if(q){const hay=[j.nr,j.eg.title,j.eg.titlePl,j.eg.titleEn,j.eg.desc,objOf(j),(m.who||[]).map(wl).join(' '),m.extName,m.need,m.note,j.eg.createdBy].join(' ').toLowerCase();if(!hay.includes(q))return false}return true}
+let sortKey=(()=>{try{return localStorage.getItem('planer-sort')||'prio'}catch(e){return 'prio'}})(),sortDir=(()=>{try{return Number(localStorage.getItem('planer-dir'))||1}catch(e){return 1}})();
+const numOf=j=>Number(String(j.nr).replace(/\D/g,''))||0;
+const cmp=(a,b)=>{const A=my(a),B=my(b);let r;
+ if(sortKey==='num')r=numOf(b)-numOf(a);
+ else if(sortKey==='date')r=dueOf(a).localeCompare(dueOf(b))||numOf(b)-numOf(a);
+ else r=PRW[A.prio||'']-PRW[B.prio||'']||(B.fav?1:0)-(A.fav?1:0)||dueOf(a).localeCompare(dueOf(b));
+ return r*sortDir};
+function paintSort(){const T=t();$('sortLbl').textContent=T.sort;document.querySelectorAll('#sorts [data-s]').forEach(b=>{const k=b.dataset.s,on=k===sortKey,lab={prio:T.sPrio,date:T.sDate,num:T.sNum}[k];b.classList.toggle('on',on);b.textContent=lab+(on?(sortDir===1?' ↓':' ↑'):'')})}
+$('sorts').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s===sortKey)sortDir=-sortDir;else{sortKey=b.dataset.s;sortDir=1}try{localStorage.setItem('planer-sort',sortKey);localStorage.setItem('planer-dir',String(sortDir))}catch(x){}paintSort();render()};
+function card(j){const T=t(),m=my(j),s=m.status||'todo',p=m.prio||'',op=open.has(j.nr),who=m.who||[],today=new Date().toISOString().slice(0,10),late=j.eg.to&&j.eg.to<today&&s!=='done';
+ const title=txt(j,'t'),desc=txt(j,'d'),S=srcLang(j),translated=S!==lang&&j.eg['title'+ucf(lang)]!==undefined;
+ let h=`<div class="card ${p?'p-'+p:''} s-${s}" data-nr="${esc(j.nr)}"><div class="head" data-tog><button class="star ${m.fav?'on':''}" data-star aria-label="fav">${m.fav?'★':'☆'}</button><div class="ttl"><b>${esc(title)}</b><small>#${esc(j.nr)} · ${esc(objOf(j))}${j.manual?' · '+T.own:''}</small><div class="badges">${p?`<span class="badge">${T.pr[p]}</span>`:''}<span class="badge ${s==='done'?'ok':s==='wait'?'warn':''}">${T.st[s]}</span>${who.map(w=>`<span class="badge who">${w==='__ext'?'':'👤 '}${esc(wl(w))}${w==='__ext'&&m.extName?': '+esc(m.extName):''}</span>`).join('')}${j.eg.to?`<span class="badge ${late?'red':''}">${T.due} ${dm(j.eg.to)}</span>`:''}${(j.eg.pics||0)?`<span class="badge">📷 ${j.eg.pics}</span>`:''}${m.need?'<span class="badge warn">🧰</span>':''}${m.note?'<span class="badge">💬</span>':''}</div>${s==='done'&&m.doneAt?`<div class="del">${T.delIn.replace('%n',Math.max(0,Math.ceil(KEEP-(Date.now()-new Date(m.doneAt))/864e5)))}</div>`:''}</div></div>`;
+ if(op){const pics=j.eg.pics||0;
+  h+=`<div class="body"><div class="eg" style="margin-top:0"><b>EG</b>${j.manual?' ('+T.own+')':''}<br>${desc?esc(desc)+'<br>':''}${translated?`<span class="orig">${T.orig}: ${esc(j.eg.title)}${j.eg.desc?' – '+esc(j.eg.desc):''}<br>(${T.tr})</span><br>`:''}${T.rep}: ${esc(j.eg.createdBy||'—')} · ${esc(dm(j.eg.created))}${j.eg.from||j.eg.to?`<br>${T.term}: ${esc(dm(j.eg.from))} – ${esc(dm(j.eg.to))}`:''}${j.manual?'':`<br>${T.egSt}: ${esc((WF[j.eg.wf]||{})[lang]||j.eg.wf||'—')}${j.eg.objStatus?' · '+esc(j.eg.objStatus):''}${j.eg.resp?' · '+T.resp+': '+esc(j.eg.resp):''}<br><a href="${EG}${esc(j.nr)}" target="_blank" rel="noopener">${T.openEg}</a>`}</div>
+  ${pics?`<div class="gal">${Array.from({length:pics},(_,i)=>`<img data-ph="${i+1}" loading="lazy" src="${photoUrl(j,i+1)}" alt="${T.photos}">`).join('')}</div>`:''}
+  <label>${T.lPr}</label><div class="seg pr" data-k="prio">${['high','med','low'].map(k=>`<button data-v="${k}" class="${p===k?'on':''}">${T.pr[k]}</button>`).join('')}<button data-v="" class="${!p?'on':''}">${T.pr.no}</button></div>
+  <label>${T.lSt}</label><div class="seg" data-k="status">${Object.keys(T.st).map(k=>`<button data-v="${k}" class="${s===k?'on':''}">${T.st[k]}</button>`).join('')}</div>
+  <label>${T.lWho}</label><div class="seg" data-k="who">${[...workers,'__ext'].map(w=>`<button data-v="${esc(w)}" class="${who.includes(w)?'on':''}">${esc(wl(w))}</button>`).join('')}</div>
+  ${who.includes('__ext')?`<input data-t="extName" maxlength="80" placeholder="${esc(T.extName)}" value="${esc(m.extName||'')}" style="margin-top:8px">`:''}
+  <label>${T.lNeed}</label><textarea data-t="need" placeholder="${esc(T.phNeed)}">${esc(m.need||'')}</textarea>${trNote(j,'need')}
+  <label>${T.lNote}</label><textarea data-t="note">${esc(m.note||'')}</textarea>${trNote(j,'note')}
+  ${(m.log&&m.log.length)?`<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🕘 ${T.hist} (${m.log.length})</summary><div style="font-size:13px;line-height:1.7;margin-top:6px">${[...m.log].reverse().map(l=>`<div><span class="muted">${fdt(l.t)} · ${esc(l.by)}</span> — ${esc(evText(l))}</div>`).join('')}</div></details>`:''}
+  <div class="acts" style="margin-top:10px;display:flex;gap:6px"><button class="btn" data-print>🖨 ${T.print}</button><button class="btn" data-ign>${m.ign?T.unIgn:T.ignBtn}</button><button class="btn red" data-del>🗑 ${T.del}</button></div></div>`}
+ return h+'</div>'}
+function applyText(){const T=t();paintSort();document.documentElement.lang=lang==='no'?'nb':lang;$('q').placeholder=T.search;document.querySelectorAll('#chips .chip').forEach(b=>b.textContent=T[b.dataset.f]);$('pdfTxt').textContent=T.pdfBtn;
+ $('nHead').textContent=T.nHead;$('nLt').textContent=T.nT;$('nLo').textContent=T.nO;$('nLd').textContent=T.nD;$('nCancel').textContent=T.cancel;$('nSave').textContent=T.add}
+function render(){const T=t(),vj=jobs.filter(j=>!my(j).ign),act=vj.filter(j=>(my(j).status||'todo')!=='done').length;$('sub').textContent=T.sub.replace('%a',act).replace('%t',vj.length);
+ const list=jobs.filter(passes).sort(cmp);$('list').innerHTML=list.length?list.map(card).join(''):`<p class="muted" style="text-align:center;padding:30px">${T.none}</p>`}
+$('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('on',x===b));render()};
+$('q').addEventListener('input',render);
+async function removeJob(j){const pics=j.eg.pics||0;if(pics){try{await db.storage.from(BUCKET).remove(Array.from({length:pics},(_,i)=>'planer/'+j.nr+'/'+(i+1)+'.jpg'))}catch(e){}}const {error}=await db.from('planner_jobs').delete().eq('nr',j.nr);if(error){toast(error.message);return false}jobs=jobs.filter(x=>x!==j);return true}
+$('list').addEventListener('click',async e=>{
+ const ph=e.target.closest('[data-ph]');if(ph){openViewer(ph.src);return}
+ const c=e.target.closest('.card');if(!c)return;const j=jobs.find(x=>x.nr===c.dataset.nr);if(!j)return;
+ if(e.target.closest('[data-star]')){my(j).fav=!my(j).fav;logc(j,my(j).fav?'favOn':'favOff');save(j);render();return}
+ if(e.target.closest('[data-print]')){pickPrint(j);return}
+ if(e.target.closest('[data-ign]')){my(j).ign=!my(j).ign;logc(j,my(j).ign?'ignOn':'ignOff');save(j);render();return}
+ if(e.target.closest('[data-del]')){if(!confirm(t().delQ))return;if(await removeJob(j))render();return}
+ const seg=e.target.closest('.seg button');
+ if(seg){const k=seg.parentElement.dataset.k,v=seg.dataset.v,m=my(j);if(k==='who'){const a=new Set(m.who||[]);if(a.has(v)){a.delete(v);logc(j,'whoDel','',v)}else{a.add(v);logc(j,'whoAdd','',v)}m.who=[...a]}else{const old=m[k]||(k==='status'?'todo':'');if(old!==v)logc(j,k,old,v);m[k]=v;if(k==='status'){if(v==='done')m.doneAt=new Date().toISOString();else delete m.doneAt}}save(j);render();return}
+ if(e.target.closest('[data-tog]')){open.has(j.nr)?open.delete(j.nr):open.add(j.nr);render()}});
+$('list').addEventListener('change',e=>{const x=e.target.closest('textarea[data-t],input[data-t]');if(!x)return;const c=x.closest('.card'),j=jobs.find(q=>q.nr===c.dataset.nr);if(!j)return;{const k=x.dataset.t,nv=x.value.trim();if((my(j)[k]||'')!==nv)logc(j,k,'',nv);my(j)[k]=nv}save(j);const top=window.scrollY;render();window.scrollTo(0,top)});
+/* ---- nowa praca ---- */
+$('addBtn').onclick=()=>{$('nTitle').value=$('nObj').value=$('nDesc').value='';$('addModal').classList.add('open');setTimeout(()=>$('nTitle').focus(),50)};
+function pickPrint(j){let m=document.getElementById('prModal');if(m)m.remove();m=document.createElement('div');m.id='prModal';m.className='modal open';
+ m.innerHTML=`<div class="sheet"><h2 style="margin:0 0 12px">🖨 ${esc(t().prPick)}</h2><div style="display:flex;flex-direction:column;gap:8px"><button class="btn" data-pl="pl">🇵🇱 Polski</button><button class="btn" data-pl="en">🇬🇧 English</button><button class="btn" data-pl="no">🇳🇴 Norsk</button><button class="btn" data-pl="x">✕</button></div></div>`;
+ m.onclick=ev=>{const b=ev.target.closest('[data-pl]');if(ev.target===m||(b&&b.dataset.pl==='x')){m.remove();return}if(b){const L=b.dataset.pl;m.remove();printJob(j,L)}};document.body.appendChild(m)}
+async function printJob(j,L){const w=window.open('','_blank');if(!w){toast(t().prPop);return}
+ const T=I[L],cap=ucf(L),S=srcLang(j),m=my(j);w.document.write('<p style="font:18px sans-serif;padding:20px">'+esc(T.prWait)+'</p>');
+ const tr=async(x,src)=>{if(!x)return '';if(src===L)return x;try{return await translateText(x,src,L)}catch(e){return x}};
+ let ti=j.eg.title,de=j.eg.desc||'';if(S!==L){if(j.eg['title'+cap]===undefined){ti=await tr(j.eg.title,S);de=await tr(j.eg.desc,S);j.eg['title'+cap]=ti;if(de)j.eg['desc'+cap]=de;save(j)}else{ti=j.eg['title'+cap];de=j.eg['desc'+cap]||de}}
+ const need=await tr(m.need||'',detect(m.need||'')||'pl'),note=await tr(m.note||'',detect(m.note||'')||'pl');
+ const who=(m.who||[]).map(x=>x==='__ext'?T.ext+(m.extName?': '+m.extName:''):x).join(', '),pics=j.eg.pics||0,p=m.prio;
+ const row=(a,b)=>b?`<tr><td class="k">${esc(a)}</td><td>${esc(b)}</td></tr>`:'';
+ const PC={high:'#d92d20',med:'#f79009',low:'#12b76a'},pc=PC[p]||'#667085';
+ const cell=(a,b)=>b?`<div class="c"><span>${esc(a)}</span><b>${esc(b)}</b></div>`:'';
+ const sec=(a,b,c)=>b?`<section style="border-left-color:${c||'#2563eb'}"><h2>${esc(a)}</h2><div class="tx">${esc(b)}</div></section>`:'';
+ const html=`<!doctype html><html lang="${L==='no'?'nb':L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#${esc(j.nr)} ${esc(ti)}</title><style>
+ @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:14px/1.5 -apple-system,'Segoe UI',Arial,sans-serif;color:#111827;margin:0;padding:22px;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .bar{position:sticky;top:0;background:#111827;padding:8px;margin:-22px -22px 16px;z-index:5}.bar button{font-size:16px;padding:8px 18px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700}
+ .top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0b3b6e;padding-bottom:8px;margin-bottom:14px;color:#0b3b6e;font-weight:700;letter-spacing:.04em;font-size:13px;text-transform:uppercase}
+ .hd{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}.wo{background:#0b3b6e;color:#fff;border-radius:12px;padding:10px 16px;text-align:center;min-width:104px}.wo small{display:block;font-size:11px;opacity:.8;letter-spacing:.08em}.wo b{font-size:26px;line-height:1.1}
+ h1{font-size:25px;line-height:1.2;margin:0 0 8px}.pill{display:inline-block;color:#fff;border-radius:99px;padding:3px 12px;font-weight:700;font-size:13px}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.c{border:1px solid #d0d5dd;border-radius:10px;padding:8px 12px;background:#f9fafb}.c span{display:block;font-size:11px;color:#667085;text-transform:uppercase;letter-spacing:.05em}.c b{font-size:15px}
+ section{border-left:5px solid #2563eb;background:#f2f6fc;border-radius:0 10px 10px 0;padding:8px 14px;margin:12px 0;break-inside:avoid}section h2{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#0b3b6e}.tx{white-space:pre-wrap;font-size:15px}
+ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#0b3b6e;margin:18px 0 6px}.ph{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph img{width:100%;height:240px;object-fit:cover;border-radius:10px;border:1px solid #d0d5dd;break-inside:avoid}
+ .sig{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-top:26px;break-inside:avoid}.sig div{border-top:1.5px solid #111827;padding-top:4px;font-size:12px;color:#475467;height:46px}
+ .chk{margin-top:16px;font-size:16px;font-weight:700;border:2px solid #111827;border-radius:10px;padding:10px 14px;break-inside:avoid}
+ @media print{.bar{display:none}body{padding:0}}</style></head><body><div class="bar"><button onclick="print()">🖨 ${esc(T.print)}</button></div>
+ <div class="top"><span>Viking Fjord · Vedlikehold</span><span>${esc(new Date().toLocaleDateString(L==='no'?'nb-NO':L==='en'?'en-GB':'pl-PL'))}</span></div>
+ <div class="hd"><div class="wo"><small>WO</small><b>${esc(j.nr)}</b></div><div style="flex:1"><h1>${esc(ti)}</h1>${p?`<span class="pill" style="background:${pc}">${esc(T.pr[p])}</span>`:''}</div></div>
+ <div class="grid">${cell('📍',objOf(j))}${cell(T.term,(j.eg.from||j.eg.to)?dm(j.eg.from)+' – '+dm(j.eg.to):'')}${cell(T.lWho,who)}${cell(T.rep,j.eg.createdBy)}</div>
+ ${sec(T.lDesc,de,'#0b3b6e')}${sec(T.lNeed,need,'#f79009')}${sec(T.lNote,note,'#12b76a')}
+ ${pics?`<h3>${esc(T.photos)}</h3><div class="ph">${Array.from({length:pics},(_,i)=>`<img src="${photoUrl(j,i+1)}">`).join('')}</div>`:''}
+ <div class="chk">☐ ${esc({pl:'Wykonano',en:'Done',no:'Utført'}[L])}</div>
+ <div class="sig"><div>${esc({pl:'Uwagi / podpis',en:'Notes / signature',no:'Merknader / signatur'}[L])}</div><div>${esc({pl:'Data',en:'Date',no:'Dato'}[L])}</div></div></body></html>`;
+ w.document.open();w.document.write(html);w.document.close();
+ await Promise.all([...w.document.images].map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,8000)})));setTimeout(()=>{try{w.focus();w.print()}catch(e){}},300)}
+$('histBtn').onclick=()=>{const T=t(),all=[];for(const j of jobs)for(const l of (my(j).log||[]))all.push({j,l});all.sort((a,b)=>b.l.t.localeCompare(a.l.t));
+ $('histTitle').textContent='🕘 '+T.histAll;$('histList').innerHTML=all.length?all.slice(0,150).map(({j,l})=>`<div data-hj="${esc(j.nr)}" style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer"><span class="muted">${fdt(l.t)} · ${esc(l.by)}</span><br><b>#${esc(j.nr)} ${esc(txt(j,'t'))}</b><br>${esc(evText(l))}</div>`).join(''):`<p class="muted">${T.histNone}</p>`;$('histModal').classList.add('open')};
+$('histClose').onclick=()=>$('histModal').classList.remove('open');$('histModal').addEventListener('click',e=>{if(e.target===$('histModal'))$('histModal').classList.remove('open');const h=e.target.closest('[data-hj]');if(h){open.add(h.dataset.hj);f='all';document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));$('q').value=h.dataset.hj;$('histModal').classList.remove('open');render()}});
+$('nCancel').onclick=()=>$('addModal').classList.remove('open');
+$('nSave').onclick=async()=>{const ti=$('nTitle').value.trim();if(!ti)return toast(t().needT);const desc=$('nDesc').value.trim(),nr='M'+Date.now(),src=detect(ti+' '+desc)||lang;
+ const j={nr,manual:true,my:{},eg:{title:ti,obj:$('nObj').value.trim()||null,desc:desc||null,created:new Date().toISOString().slice(0,10),createdBy:'Daniel',src}};logc(j,'add');await save(j);jobs.unshift(j);open.add(nr);$('addModal').classList.remove('open');render()};
+/* ---- import z PDF (jak w Pracach) ---- */
+const lat=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return s};
+async function inflate(u8){const ds=new DecompressionStream('deflate');const w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+function unesc(str){let o=[];for(let i=0;i<str.length;i++){const c=str[i];if(c==='\\'){const n=str[++i];if(n==='n')o.push(10);else if(n==='r')o.push(13);else if(n==='t')o.push(9);else if(n==='b')o.push(8);else if(n==='f')o.push(12);else if(/[0-7]/.test(n)){let d=n;while(d.length<3&&/[0-7]/.test(str[i+1]||''))d+=str[++i];o.push(parseInt(d,8)&255)}else if(n==='\r'||n==='\n'){}else o.push(n.charCodeAt(0))}else o.push(c.charCodeAt(0)&255)}return new TextDecoder('windows-1252').decode(new Uint8Array(o))}
+function textPieces(cs){const out=[];const re=/\(((?:\\.|[^\\)])*)\)|(-?[\d.]+)\s+(-?[\d.]+)\s+Td|(?:-?[\d.]+\s+){4}(-?[\d.]+)\s+(-?[\d.]+)\s+Tm|(?<![A-Za-z])BT(?![A-Za-z])|(?<![A-Za-z])ET(?![A-Za-z])/g;let m,cur=null;while((m=re.exec(cs))){const w=m[0];if(w==='BT'){cur={x:0,y:0,t:''}}else if(w==='ET'){if(cur&&cur.t.trim())out.push(cur);cur=null}else if(cur){if(m[1]!==undefined)cur.t+=unesc(m[1]);else if(m[2]!==undefined){cur.x=+m[2];cur.y=+m[3]}else if(m[4]!==undefined){cur.x=+m[4];cur.y=+m[5]}}}return out}
+async function readPdf(buf){const u8=new Uint8Array(buf),s=lat(u8);const pages=[],photos=[];let pos=0;
+ while(true){const si=s.indexOf('stream',pos);if(si<0)break;if(s.slice(si-3,si)==='end'){pos=si+6;continue}
+  let ds=si+6;if(s[ds]==='\r')ds++;if(s[ds]==='\n')ds++;const ei=s.indexOf('endstream',ds);if(ei<0)break;
+  const oi=s.lastIndexOf('obj',si),dict=s.slice(oi,si);pos=ei+9;
+  if(/\/Subtype\s*\/Image/.test(dict)){if(/DCTDecode/.test(dict)&&/DeviceRGB|DeviceGray/.test(dict)){const w=+((dict.match(/\/Width\s+(\d+)/)||[])[1]||0),h=+((dict.match(/\/Height\s+(\d+)/)||[])[1]||0);if(w>=240&&h>=240)photos.push(new Blob([u8.subarray(ds,ei)],{type:'image/jpeg'}))}continue}
+  if(/FlateDecode/.test(dict)){let d,en=ei,lm=dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/);if(lm&&ds+ +lm[1]<=ei)en=ds+ +lm[1];else{if(s[en-1]==='\n')en--;if(s[en-1]==='\r')en--}try{d=await inflate(u8.subarray(ds,en))}catch(e){continue}const cs=lat(d);if(cs.indexOf('BT')>=0&&cs.indexOf('TJ')>=0)pages.push(textPieces(cs))}}
+ return{pages,photos}}
+function toLines(pieces){const ps=pieces.slice().sort((a,b)=>b.y-a.y||a.x-b.x),lines=[];for(const p of ps){const ln=lines.find(l=>Math.abs(l.y-p.y)<2);if(ln)ln.p.push(p);else lines.push({y:p.y,p:[p]})}lines.forEach(l=>l.p.sort((a,b)=>a.x-b.x));return lines}
+const norm=s=>String(s||'').replace(/ø/g,'o').replace(/Ø/g,'O').replace(/æ/g,'ae').replace(/Æ/g,'AE').replace(/å/g,'a').replace(/Å/g,'A').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function parse(pages){const lines=toLines(pages[0]||[]);let wo='',hier=[],title='',desc=[],meta={};const labelRe=/:\s*$/;
+ for(const l of lines){for(const p of l.p){const m=p.t.match(/\[(\d{3,8})\]/);if(m&&!wo)wo=m[1]}}
+ // hierarchy: lines like "VF.55 - Kjølelager"
+ for(const l of lines){const t=l.p.map(x=>x.t).join(' ').trim();const m=t.match(/^[A-Z0-9]{1,8}(?:\.[A-Z0-9]+)*\s+-\s+(.+)$/);if(m)hier.push(m[1].trim())}
+ // label/value pairs by line
+ const pairs=[];for(const l of lines){let cur=null;for(const p of l.p){const t=p.t.trim();if(labelRe.test(t)){cur={k:t.replace(/:\s*$/,''),v:[]};pairs.push(cur)}else if(cur)cur.v.push(t)}}
+ const val=re=>{const f=pairs.find(p=>re.test(norm(p.k))&&p.v.length);return f?f.v.join(' ').trim():''};
+ // title = first pair after the hierarchy that has a value
+ const firstIdx=lines.findIndex(l=>{const t=l.p.map(x=>x.t).join(' ');return /^[A-Z0-9]{1,8}(?:\.[A-Z0-9]+)*\s+-\s+/.test(t.trim())});
+ let afterH=false;for(const l of lines.slice(Math.max(firstIdx,0)+1)){const hasLab=l.p.some(p=>labelRe.test(p.t.trim()));if(hasLab){const lp=l.p.findIndex(p=>labelRe.test(p.t.trim()));if(l.p[lp+1]){title=l.p[lp+1].t.trim();break}}}
+ meta.prio=val(/^(priorytet|priority|prioritet)/);meta.from=val(/^(od|from|fra)$/);meta.to=val(/^(do|to|til)$/);meta.resp=val(/^(odpowiedzialn|responsible|ansvarlig)/);
+ // description: lines between standalone header (no colon, single piece, not hierarchy) and the next label line
+ let start=-1;for(let i=0;i<lines.length;i++){const l=lines[i];if(l.p.length===1&&/^(opis|description|beskrivelse|beskrivning)$/i.test(norm(l.p[0].t).trim())){start=i;break}}
+ if(start>=0){for(let i=start+1;i<lines.length;i++){const l=lines[i];if(l.p.some(p=>labelRe.test(p.t.trim())))break;desc.push(l.p.map(x=>x.t).join(' ').trim())}}
+ return{wo,hier,title,desc:desc.join('\n').trim(),meta}}
+
+const isoD=s=>{const m=String(s||'').match(/(\d{2})\.(\d{2})\.(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:null};
+$('pdfIn').addEventListener('change',async e=>{$('addModal').classList.remove('open');const file=e.target.files[0];e.target.value='';if(!file)return;if(!/pdf$/i.test(file.name)&&file.type!=='application/pdf')return toast(t().pdfFail);
+ $('note').textContent=t().pdfRead;
+ try{const r=await readPdf(await file.arrayBuffer()),d=parse(r.pages);if(!d.title&&!d.desc)throw new Error('empty');
+  const nr=d.wo||('M'+Date.now());if(d.wo&&jobs.find(x=>x.nr===nr)){$('note').textContent='';open.add(nr);render();return toast(t().pdfDup.replace('%n',nr))}
+  const title=d.title||d.desc.split('\n')[0]||'',desc=d.desc&&d.desc!==d.title?d.desc:'',loc=d.hier.length?d.hier[d.hier.length-1]:'';
+  const pics=Math.min(6,r.photos.length);let ok=0;for(let i=0;i<pics;i++){const {error}=await db.storage.from(BUCKET).upload('planer/'+nr+'/'+(i+1)+'.jpg',r.photos[i],{contentType:'image/jpeg'});if(!error)ok++;else break}
+  const pm=String(d.meta.prio||'').match(/\d/),prio=pm?(pm[0]==='1'?'high':pm[0]==='2'?'med':''):'';
+  const j={nr,manual:!d.wo,my:prio?{prio}:{},eg:{title,desc:desc||null,obj:loc||null,created:new Date().toISOString().slice(0,10),createdBy:'',from:isoD(d.meta.from),to:isoD(d.meta.to),resp:d.meta.resp||null,egPrio:pm?pm[0]:null,pics:ok||null,src:detect(title+' '+desc)||'no',wf:d.wo?'Utworzone':null,pdf:true}};
+  Object.keys(j.eg).forEach(k=>j.eg[k]==null&&delete j.eg[k]);
+  logc(j,'pdf');await save(j);jobs.unshift(j);open.add(nr);$('note').textContent='';render();toast(t().pdfOk.replace('%n',d.wo||'?'));window.scrollTo(0,0)
+ }catch(x){console.warn(x);$('note').textContent='';toast(t().pdfFail)}});
+/* ---- podgląd zdjęcia pełny ekran + zoom ---- */
+{const o=$('viewer'),im=o.querySelector('img');let sc=1,tx=0,ty=0,moved=false,lastTap=0;const pts=new Map();let d0=0,sc0=1,sx=0,sy=0,tx0=0,ty0=0;
+const ap=()=>{im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`},rs=()=>{sc=1;tx=ty=0;ap()},cl=()=>{o.classList.remove('open');im.removeAttribute('src');rs()};
+window.openViewer=src=>{rs();im.src=src;o.classList.add('open')};o.querySelector('button').onclick=cl;document.addEventListener('keydown',e=>{if(e.key==='Escape')cl()});
+const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+o.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;o.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;if(pts.size===2){d0=dist();sc0=sc}else{sx=e.clientX;sy=e.clientY;tx0=tx;ty0=ty}});
+o.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){sc=Math.min(6,Math.max(1,sc0*dist()/d0));moved=true;if(sc===1)tx=ty=0;ap()}else if(sc>1){const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;tx=tx0+dx;ty=ty0+dy;ap()}else if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>8)moved=true});
+const up=e=>{if(!pts.has(e.pointerId))return;const one=pts.size===1;pts.delete(e.pointerId);if(pts.size===1){const r=[...pts.values()][0];sx=r.x;sy=r.y;tx0=tx;ty0=ty}if(one&&!moved){const n=Date.now();if(n-lastTap<320){sc>1?rs():(sc=2.5,ap());lastTap=0}else{lastTap=n;setTimeout(()=>{if(lastTap===n&&sc===1&&o.classList.contains('open')){lastTap=0;cl()}},330)}}};
+o.addEventListener('wheel',e=>{e.preventDefault();sc=Math.min(6,Math.max(1,sc*Math.exp(-e.deltaY*0.0015)));if(sc===1){tx=ty=0};ap()},{passive:false});
+o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);['gesturestart','gesturechange','gestureend'].forEach(g=>o.addEventListener(g,e=>e.preventDefault()))}
+$('homeBtn').onclick=()=>{try{if(parent!==window){parent.postMessage({type:'vf-open-lobby'},'*');return}}catch(e){}location.href=new URL('../',location.href).href};
+window.addEventListener('message',e=>{if(e.data?.type==='vf-language'&&I[e.data.language]){lang=e.data.language;try{localStorage.setItem('vf-language',lang)}catch(x){}applyText();render()}});
+window.addEventListener('storage',e=>{if(e.key==='vf-language'&&I[e.newValue]){lang=e.newValue;applyText();render()}});
+if(parent!==window)try{parent.postMessage({type:'vf-language-request'},'*')}catch(e){}
+/* ---- start + sprzątanie zrobionych po 30 dniach ---- */
+(async()=>{applyText();
+ const {data:{session}}=await db.auth.getSession();if(!session||session.user.id!==OWNER)return location.href=new URL('../',location.href).href;
+ try{const {data:me}=await db.from('profiles').select('full_name').eq('id',session.user.id).maybeSingle();if(me&&me.full_name)byName=String(me.full_name).split(' ')[0]}catch(e){}
+ try{const {data}=await db.from('profiles').select('full_name');const n=(data||[]).map(p=>String(p.full_name||'').split(' ')[0]).filter(Boolean);profW=n}catch(e){}
+ const {data,error}=await db.from('planner_jobs').select('*');if(error){$('list').innerHTML='<p class="muted">'+esc(error.message)+'</p>';return}
+ try{const {data:ws}=await db.from('app_state').select('payload').eq('id',11).maybeSingle();if(ws&&ws.payload&&ws.payload.workers)wcfg=Object.assign({add:[],del:[]},ws.payload.workers)}catch(e){}rebuildW();
+ jobs=(data||[]).filter(r=>!String(r.nr).startsWith('__')).map(r=>({nr:r.nr,eg:r.eg||{},my:r.my||{},manual:!!r.manual}));
+ for(const j of [...jobs]){const m=my(j);if(m.status==='done'&&!m.ign){if(!m.doneAt){m.doneAt=new Date().toISOString();save(j)}else if(Date.now()-new Date(m.doneAt).getTime()>KEEP*864e5)await removeJob(j)}}
+ render()})();
+</script>
+</body></html>

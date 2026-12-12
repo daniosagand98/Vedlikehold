@@ -18,7 +18,7 @@ window.JarvisSyncTable=async function(client,table,fixedPatch){try{var s=await w
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07111f"><title>Planer</title>
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script><script>window.supabase||document.write('<script src="https://daniosagand98.github.io/VedlikeholdTEST/vendor/supabase.js"><\/script>')</script><script>window.supabase||document.write('<script src="https://daniosagand98.github.io/Vedlikehold/vendor/supabase.js"><\/script>')</script>
 <style>
 :root{--bg:#07111f;--panel:#101d2f;--panel2:#15253a;--text:#f4f7fb;--muted:#9fb0c6;--accent:#2f80ed;--ok:#24b47e;--warn:#f0a73a;--danger:#e45858;--line:#263a52}
 *{box-sizing:border-box}html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
@@ -64,7 +64,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 <div class="chips" id="sorts" style="margin:0 0 8px"><span class="muted" id="sortLbl" style="align-self:center;font-size:13px;margin-right:2px"></span><button class="chip on" data-s="prio"></button><button class="chip" data-s="date"></button><button class="chip" data-s="num"></button></div>
 <div id="note" class="muted" style="font-size:13px;margin:0 2px 8px"></div>
 <div id="list"></div>
-<footer class="appFooter">Planer v1.7.0<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
+<footer class="appFooter">Planer v1.7.1<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
 </main>
 <div class="modal" id="addModal"><div class="sheet"><h2 id="nHead" style="margin:0 0 6px"></h2><label class="btn" id="pdfLbl" style="display:block;text-align:center;margin:8px 0 4px;cursor:pointer;padding:12px">📄 <span id="pdfTxt"></span><input id="pdfIn" type="file" accept="application/pdf,.pdf" class="hidden"></label><label id="nLt"></label><input id="nTitle" maxlength="140"><label id="nLo"></label><input id="nObj" maxlength="80" placeholder="VF.50 Pakkeri"><label id="nLd"></label><textarea id="nDesc"></textarea><div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="nCancel" style="flex:1"></button><button class="btn primary" id="nSave" style="flex:1"></button></div></div></div>
 <div class="modal" id="histModal"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="histTitle" style="margin:0"></h2><button class="btn" id="histClose">✕</button></div><div id="histList" style="margin-top:10px;font-size:13px;line-height:1.6"></div></div></div>

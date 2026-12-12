@@ -18,7 +18,7 @@ window.JarvisSyncTable=async function(client,table,fixedPatch){try{var s=await w
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07111f"><title>Renseanlegg</title>
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script><script>window.supabase||document.write('<script src="https://daniosagand98.github.io/VedlikeholdTEST/vendor/supabase.js"><\/script>')</script><script>window.supabase||document.write('<script src="https://daniosagand98.github.io/Vedlikehold/vendor/supabase.js"><\/script>')</script>
 <style>
 :root{--bg:#07111f;--panel:#101d2f;--panel2:#15253a;--text:#f4f7fb;--muted:#9fb0c6;--accent:#2f80ed;--ok:#24b47e;--warn:#f0a73a;--danger:#e45858;--line:#263a52}
 *{box-sizing:border-box}html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
@@ -55,7 +55,7 @@ details.hist{border-top:1px solid var(--line);padding:10px 0}details.hist summar
 <section id="day" class="hidden"><div class="card"><div class="row"><h2 style="margin:0" id="dayTitle"></h2><button class="btn" id="dayBack"></button></div><p class="muted" id="dayInfo"></p></div><div id="dayRows"></div><div class="card hidden" id="dayDelCard"><button class="btn red" id="dayDel" style="width:100%"></button></div></section>
 <section id="run" class="hidden"><div class="card"><div class="row"><b id="progressText"></b><span class="muted" id="runInfo"></span></div><div class="progress" style="margin-top:10px"><i id="bar"></i></div></div><div id="points"></div><div class="card"><button class="btn ok" id="finishBtn" style="width:100%"></button><button class="btn red" id="cancelBtn" style="width:100%;margin-top:10px"></button></div></section>
 <section id="admin" class="hidden"><div class="card"><div class="row"><h2 style="margin:0" id="admTitle"></h2><button class="btn" id="admClose"></button></div><p class="muted" id="admHelp"></p></div><div class="card" id="admList"></div><div class="card"><label id="iceLbl"></label><input id="iceTime" type="time"></div><div class="card"><label id="phLimLbl"></label><input id="phLimit" type="text" inputmode="decimal"><label id="phTimeLbl"></label><input id="phTime" type="time"></div></section>
-<footer class="appFooter">Renseanlegg v1.5.1<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
+<footer class="appFooter">Renseanlegg v1.5.2<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
 </main><div class="toast" id="toast"></div>
 <input id="fileIn" type="file" accept="image/*" capture="environment" class="hidden">
 <script>

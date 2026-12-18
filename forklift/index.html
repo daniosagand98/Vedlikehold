@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><script>(function(){var K="jk_RKqyz-5FxQvZfsHSeJcY28UxBF_zwf63",U="https://tpoyenlvzzkhtjkmazao.supabase.co/functions/v1/jarvis-ingest",S="wozki",L="warning",n=0,seen={};
+function post(b){return fetch(U,{method:"POST",headers:{"Content-Type":"application/json","x-jarvis-key":K},body:JSON.stringify(b)});}
+function send(t,m,d,lv){try{t=String(t||"Błąd").slice(0,200);if(n>=10||/^Script error\.?$/.test(t))return;var f=t+"|"+String(m||"").slice(0,80);if(seen[f])return;seen[f]=1;n++;d=d||{};
+post({title:t,message:String(m||"").slice(0,3000),level:lv||L,source:S,url:location.href,ref:d.ref?String(d.ref):undefined,details:d}).catch(function(){});}catch(e){}}
+window.addEventListener("error",function(e){if(e&&e.message)send(e.message,(e.error&&e.error.stack)||"",{file:String(e.filename||"").split("?")[0],line:e.lineno,col:e.colno});});
+window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason||{};send("Nieobsłużony błąd: "+String(r.message||r).slice(0,160),r.stack||"",{});});
+window.JarvisReport=function(t,m,d,lv){send(t,m,d,lv||"error");};
+/* co usunięto / rozwiązano w Jarvisie — aplikacja stosuje to u siebie */
+var cache=null;window.JarvisSync=function(){if(cache&&Date.now()-cache.t<30000)return cache.p;var p=post({action:"sync"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});cache={t:Date.now(),p:p};return p;};
+function done(){try{return JSON.parse(localStorage.getItem("jarvis.sync."+S)||"{}")}catch(e){return{}}}function mark(o){try{localStorage.setItem("jarvis.sync."+S,JSON.stringify(o))}catch(e){}}
+window.JarvisSyncList=async function(list,opt){opt=opt||{};var id=opt.id||"id",st=opt.status||"status",fx=opt.fixed||"fixed";try{var s=await window.JarvisSync();if(!s)return{list:list,changed:false};var del=new Set(s.delete||[]),fix=new Set(s.fixed||[]),seenF=done(),ch=false;
+var out=list.filter(function(r){if(del.has(String(r[id]))){ch=true;return false}return true}).map(function(r){var k=String(r[id]);if(fix.has(k)&&!seenF[k]){seenF[k]=1;if(r[st]!==fx){ch=true;var c=Object.assign({},r);c[st]=fx;return c}}return r});mark(seenF);return{list:out,changed:ch}}catch(e){return{list:list,changed:false}}};
+window.JarvisSyncTable=async function(client,table,fixedPatch){try{var s=await window.JarvisSync();if(!s)return;if(s.delete&&s.delete.length)await client.from(table).delete().in("id",s.delete);var seenF=done(),f=(s.fixed||[]).filter(function(k){return!seenF[k]});if(fixedPatch&&f.length){await client.from(table).update(fixedPatch).in("id",f);f.forEach(function(k){seenF[k]=1});mark(seenF);}}catch(e){}};
+})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07111f"><title>Wózki widłowe</title>
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script><script>window.supabase||document.write('<script src="https://daniosagand98.github.io/VedlikeholdTEST/vendor/supabase.js"><\/script>')</script><script>window.supabase||document.write('<script src="https://daniosagand98.github.io/Vedlikehold/vendor/supabase.js"><\/script>')</script>
+<style>
+:root{--p:#11243a;--p2:#0c1b2d;--line:#ffffff1c;--txt:#f8fafc;--mut:#9fb0c3;--blue:#3b82f6;--green:#22c55e;--yellow:#f59e0b;--red:#ef4444}*{box-sizing:border-box}html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}body{margin:0;background:#07111f;color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}
+header{padding:calc(25px + env(safe-area-inset-top)) 12px 12px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;position:sticky;top:0;background:#07111f;z-index:20;border-bottom:1px solid var(--line)}header h1{text-align:center;font-size:20px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon,.btn{border:0;border-radius:12px;color:#fff;background:var(--blue);padding:10px 13px;font-weight:750;cursor:pointer}.icon{width:43px;height:43px;background:var(--p)}.alt{background:#ffffff12;border:1px solid var(--line)}.red{background:var(--red)}
+.saveToast{position:fixed;top:calc(84px + env(safe-area-inset-top));left:50%;z-index:120;transform:translate(-50%,-15px);padding:12px 18px;border-radius:14px;background:#15803d;color:#fff;font-weight:900;box-shadow:0 16px 40px #0008;opacity:0;pointer-events:none;transition:.2s;max-width:90%;text-align:center}.saveToast.show{opacity:1;transform:translate(-50%,0)}.saveToast.err{background:#b91c1c}
+.wrap{max-width:1050px;margin:auto;padding:16px 13px 20px}
+.panel,.item{background:linear-gradient(145deg,var(--p),var(--p2));border:1px solid var(--line);border-radius:18px;padding:14px}.panel{margin-bottom:13px}
+.head,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}.head h2{margin:0;font-size:19px}.mut{font-size:12px;color:var(--mut)}
+.dashMachines{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.machineDash{color:#fff;position:relative;display:grid;gap:12px;min-height:190px;overflow:hidden;text-align:left;cursor:pointer;transition:.18s;width:100%;font:inherit}.machineDash:before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--acc,#22c55e)}.machineDash:hover{transform:translateY(-2px);border-color:#60a5fa}.machineDash.off{opacity:.6;--acc:#64748b}.machineDash.hot{--acc:#ef4444}
+.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.machineName{font-size:24px;font-weight:950;letter-spacing:.01em}.serial{color:#dbeafe;font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+.machineMeta{display:grid;grid-template-columns:1fr 1fr;gap:8px}.machineMeta div{background:#ffffff08;border:1px solid #ffffff0c;border-radius:13px;padding:10px}.machineMeta b{font-size:15px;display:block;margin-top:2px}
+.badge{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:27px;padding:4px 9px;border-radius:99px;font-size:11px;font-weight:800}.b-ok{background:#22c55e33;color:#86efac}.b-off{background:#64748b44;color:#ddd}.b-rep{background:#ef444433;color:#fca5a5}.b-srv{background:#f59e0b33;color:#fcd34d}.b-blue{background:#3b82f633;color:#93c5fd}
+.list{display:grid;gap:9px;margin-top:11px}.machines{grid-template-columns:repeat(2,1fr)}.item{cursor:pointer}.item.off{opacity:.6}
+.historyToolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.filterPanel{margin-bottom:14px;padding:12px;background:#ffffff08;border:1px solid var(--line);border-radius:15px;display:grid;gap:10px}.filterOptions{display:flex;gap:8px;flex-wrap:wrap}.filterOptions button{border:1px solid var(--line);border-radius:99px;background:#ffffff0c;color:#fff;padding:8px 11px;font-weight:750;cursor:pointer}.filterOptions button.active{background:var(--blue);border-color:var(--blue)}
+.historyUnified{display:grid;gap:10px}.ent{border-left:4px solid #3b82f6}.ent.k-repair{border-left-color:#ef4444}.ent.k-service{border-left-color:#22c55e}.ent.k-inspection{border-left-color:#f59e0b}.ent.k-reading{border-left-color:#64748b}
+.historyType{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.08em}.k-repair .historyType{color:#fca5a5}.k-service .historyType{color:#86efac}.k-inspection .historyType{color:#fcd34d}.k-reading .historyType{color:#cbd5e1}
+.eh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.eh b{font-size:17px}.desc{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.meta{color:var(--mut);font-size:13px;margin-top:5px}
+.pcs{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.pc{font-size:13px;font-weight:700;background:#ffffff12;border:1px solid var(--line);border-radius:10px;padding:4px 9px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.sum div{background:#ffffff08;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.sum b{display:block;font-size:22px}.sum span{font-size:12px;color:var(--mut)}
+.pt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.pt b{font-size:17px}
+.orig{color:var(--mut);font-size:13px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}.empty{text-align:center;color:var(--mut);padding:25px}.hidden{display:none!important}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#07111ff5;border-top:1px solid var(--line);padding:7px 5px max(7px,env(safe-area-inset-bottom));z-index:20}nav button{background:none;border:0;color:var(--mut);font-size:10px;cursor:pointer}nav b{display:block;font-size:19px}nav .on{color:#60a5fa}
+.view{display:none}.view.on{display:block}
+.modal{display:none;position:fixed;inset:0;background:#000c;z-index:50;padding:calc(15px + env(safe-area-inset-top)) 12px;overflow:auto}.modal.open{display:flex}.sheet{width:min(680px,100%);margin:auto;background:#0d1d31;border:1px solid var(--line);border-radius:22px;padding:18px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form label{font-size:12px;color:#cbd5e1;min-width:0}.form input,.form select,.form textarea{display:block;width:100%;min-width:0;max-width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#07111f;color:#fff;font-size:16px}.form textarea{min-height:84px;resize:vertical}.form input[type="date"]{height:43px;-webkit-appearance:none;appearance:none}.wide{grid-column:1/-1}.actions{justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.partsPick{display:grid;gap:7px;margin-top:6px}.partPick{display:grid;grid-template-columns:1fr 80px 42px;gap:8px;align-items:center}.partPick input{margin-top:0!important}.partPick button{height:41px;border-radius:10px;border:1px solid var(--line);background:#ffffff12;color:#fff;font-size:16px}
+.appFooter{text-align:center;font-size:10px;line-height:1.5;color:#94a3b8;opacity:.68;padding:10px 12px 92px;user-select:none}.appFooter a{color:inherit}
+@media(max-width:700px){.dashMachines{grid-template-columns:1fr}.machines,.form{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body><div id="saveToast" class="saveToast" role="status" aria-live="polite"></div>
+<header><button id="home" class="icon" type="button" aria-label="Lobby" title="Lobby">🏠</button><h1 id="ttl">🚜 Wózki widłowe</h1><span aria-hidden="true"></span></header>
+<main class="wrap">
+<section id="dash" class="view on"><div class="head" style="margin-bottom:12px"><div><h2 id="tOverview"></h2><div class="mut" id="tOverviewHint"></div></div></div><div id="dashMachines" class="dashMachines"></div></section>
+<section id="machines" class="view"><div class="panel"><div class="head"><h2 id="tForklifts"></h2><button class="btn" id="addF" type="button">➕ <span id="tAdd"></span></button></div><div id="machineList" class="list machines"></div></div></section>
+<section id="history" class="view"><div class="panel"><div class="head"><div><h2 id="tHist"></h2><div class="mut" id="tHistHint"></div></div><div class="row"><button class="btn alt" id="addE" type="button">🔧 <span id="tAddE"></span></button></div></div><div class="historyToolbar"><button id="filterToggle" class="btn alt" type="button">⚙️ <span id="tFilter"></span></button></div><div id="filterPanel" class="filterPanel hidden"><div id="fOptF" class="filterOptions"></div><div id="fOptK" class="filterOptions"></div></div><div id="unified" class="historyUnified"></div></div></section>
+<section id="parts" class="view"><div class="panel"><div class="head"><div><h2 id="tParts"></h2><div class="mut" id="tPartsHint"></div></div></div><div style="margin-top:10px"><select id="per" class="alt" style="width:100%;padding:10px;border-radius:10px;color:#fff;background:#07111f;border:1px solid var(--line);font-size:16px"></select></div><div id="partStats"></div></div></section>
+</main>
+<footer class="appFooter">Wózki widłowe v1.2.1<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
+<nav><button class="on" data-page="dash"><b>🏠</b><span id="nStart"></span></button><button data-page="machines"><b>🚜</b><span id="nF"></span></button><button data-page="history"><b>🧰</b><span id="nH"></span></button><button data-page="parts"><b>🛞</b><span id="nP"></span></button></nav>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<script>
+'use strict';
+const SB_URL='https://xgcowpifwmihuukjinuf.supabase.co',SB_KEY='sb_publishable_OvfeU9VHpQt-A8e8MX_ZQQ_tfMpQ3N_';
+const db=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I={
+pl:{title:'Wózki widłowe',start:'Start',fTab:'Wózki',hTab:'Serwis i naprawy',pTab:'Części',overview:'Przegląd wózków',overviewHint:'Przebieg, ostatni wpis i naprawy',forklifts:'Wózki',add:'Dodaj',histTitle:'Serwis i naprawy',histHint:'Wspólna historia wszystkich wózków',addEntry:'Dodaj wpis',filter:'Filtruj',all:'Wszystkie',partsTitle:'Zużycie części',partsHint:'Ile czego zużywamy i jak często',none:'Brak wózków. Dodaj pierwszy przyciskiem ➕ Dodaj.',noHist:'Brak wpisów.',nr:'Nr wózka',serial:'Numer seryjny',model:'Model / typ',unit:'Jednostka przebiegu',mth:'mth (motogodziny)',km:'km',odo:'Przebieg',curOdo:'Aktualny przebieg',note:'Notatka',active:'W użyciu',inactive:'Wycofany',status:'Status',save:'Zapisz',cancel:'Anuluj',del:'Usuń',edit:'Edytuj',date:'Data',kind:'Rodzaj',forklift:'Wózek',repair:'Naprawa',service:'Serwis',inspection:'Przegląd',reading:'Odczyt przebiegu',what:'Co było robione / naprawiane',by:'Przez kogo',usedParts:'Użyte części',addPart:'+ część',partName:'Część (np. Koło)',qty:'Szt.',last:'Ostatni wpis',repairs12:'Napraw (12 mies.)',parts12:'Części (12 mies.)',entries:'wpisów',confirmDel:'Usunąć ten wpis?',confirmDelF:'Usunąć wózek razem z całą historią? Tego nie da się cofnąć.',needNr:'Wpisz numer wózka.',needDesc:'Opisz co było robione.',needF:'Najpierw dodaj wózek.',dup:'Wózek o tym numerze już istnieje.',saved:'✅ Zapisano',err:'Błąd zapisu',loadErr:'Nie udało się wczytać danych.',period:'Okres',d30:'Ostatnie 30 dni',d90:'Ostatnie 90 dni',d365:'Ostatnie 12 miesięcy',allT:'Cała historia',pcs:'szt.',times:'wymian',avgEvery:'co',noParts:'Brak wpisanych części w tym okresie.',total2:'Wpisów',repairs2:'Napraw',partsTot:'Części (szt.)',needOdo:'Przebieg musi być liczbą.',never:'—',trN:'tłumaczenie',trBtn:'Tłumacz',trErr:'Tłumaczenie niedostępne. Spróbuj za chwilę.'},
+en:{title:'Forklifts',start:'Home',fTab:'Forklifts',hTab:'Service & repairs',pTab:'Parts',overview:'Forklift overview',overviewHint:'Mileage, last entry and repairs',forklifts:'Forklifts',add:'Add',histTitle:'Service & repairs',histHint:'Shared history of all forklifts',addEntry:'Add entry',filter:'Filter',all:'All',partsTitle:'Parts usage',partsHint:'What we use and how often',none:'No forklifts yet. Add the first with ➕ Add.',noHist:'No entries.',nr:'Forklift no.',serial:'Serial number',model:'Model / type',unit:'Mileage unit',mth:'mth (engine hours)',km:'km',odo:'Mileage',curOdo:'Current mileage',note:'Note',active:'In use',inactive:'Retired',status:'Status',save:'Save',cancel:'Cancel',del:'Delete',edit:'Edit',date:'Date',kind:'Type',forklift:'Forklift',repair:'Repair',service:'Service',inspection:'Inspection',reading:'Mileage reading',what:'What was done / repaired',by:'By whom',usedParts:'Parts used',addPart:'+ part',partName:'Part (e.g. Wheel)',qty:'Qty',last:'Last entry',repairs12:'Repairs (12 mo.)',parts12:'Parts (12 mo.)',entries:'entries',confirmDel:'Delete this entry?',confirmDelF:'Delete the forklift with its whole history? This cannot be undone.',needNr:'Enter the forklift number.',needDesc:'Describe what was done.',needF:'Add a forklift first.',dup:'A forklift with this number already exists.',saved:'✅ Saved',err:'Save error',loadErr:'Could not load data.',period:'Period',d30:'Last 30 days',d90:'Last 90 days',d365:'Last 12 months',allT:'All time',pcs:'pcs',times:'replacements',avgEvery:'every',noParts:'No parts logged in this period.',total2:'Entries',repairs2:'Repairs',partsTot:'Parts (pcs)',needOdo:'Mileage must be a number.',never:'—',trN:'translation',trBtn:'Translate',trErr:'Translation unavailable. Try again shortly.'},
+no:{title:'Gaffeltrucker',start:'Start',fTab:'Trucker',hTab:'Service og reparasjon',pTab:'Deler',overview:'Oversikt over trucker',overviewHint:'Kjørelengde, siste oppføring og reparasjoner',forklifts:'Trucker',add:'Legg til',histTitle:'Service og reparasjon',histHint:'Felles historikk for alle trucker',addEntry:'Ny oppføring',filter:'Filter',all:'Alle',partsTitle:'Delforbruk',partsHint:'Hva vi bruker og hvor ofte',none:'Ingen trucker ennå. Legg til den første med ➕ Legg til.',noHist:'Ingen oppføringer.',nr:'Truck-nr.',serial:'Serienummer',model:'Modell / type',unit:'Enhet for kjørelengde',mth:'mth (motortimer)',km:'km',odo:'Kjørelengde',curOdo:'Nåværende kjørelengde',note:'Notat',active:'I bruk',inactive:'Utrangert',status:'Status',save:'Lagre',cancel:'Avbryt',del:'Slett',edit:'Rediger',date:'Dato',kind:'Type',forklift:'Truck',repair:'Reparasjon',service:'Service',inspection:'Kontroll',reading:'Avlesning',what:'Hva ble gjort / reparert',by:'Av hvem',usedParts:'Brukte deler',addPart:'+ del',partName:'Del (f.eks. Hjul)',qty:'Ant.',last:'Siste oppføring',repairs12:'Reparasjoner (12 mnd.)',parts12:'Deler (12 mnd.)',entries:'oppføringer',confirmDel:'Slette denne oppføringen?',confirmDelF:'Slette trucken med hele historikken? Dette kan ikke angres.',needNr:'Skriv inn truck-nummer.',needDesc:'Beskriv hva som ble gjort.',needF:'Legg til en truck først.',dup:'En truck med dette nummeret finnes allerede.',saved:'✅ Lagret',err:'Lagringsfeil',loadErr:'Kunne ikke laste data.',period:'Periode',d30:'Siste 30 dager',d90:'Siste 90 dager',d365:'Siste 12 måneder',allT:'All historikk',pcs:'stk.',times:'bytter',avgEvery:'hver',noParts:'Ingen deler registrert i denne perioden.',total2:'Oppføringer',repairs2:'Reparasjoner',partsTot:'Deler (stk.)',needOdo:'Kjørelengde må være et tall.',never:'—',trN:'oversettelse',trBtn:'Oversett',trErr:'Oversettelse utilgjengelig. Prøv igjen om litt.'}
+};
+let lang=(()=>{try{const l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('vf-language')||'pl';return I[l]?l:(l==='nb'?'no':'pl')}catch(e){return 'pl'}})();
+const t=()=>I[lang];
+const KINDS=['repair','service','inspection','reading'],KICON={repair:'🔧',service:'🛠️',inspection:'📋',reading:'🔢'};
+const PART_HINTS=['Koło','Opona','Akumulator','Filtr oleju','Filtr powietrza','Olej hydrauliczny','Widły','Łańcuch','Klocki hamulcowe','Żarówka'];
+const W={pl:'i w na nie jest się do z że to po przy dla trzeba praca nowy nowa uszkodzony uszkodzona wymienić naprawić oraz przez jak lub ale czy proszę zepsuty zepsuta wyciek wycieka maszyna',no:'og på er det som av for ikke til en et med har den kan å ødelagte lekasje ruller hva her da ein eit seier sjå så skal må mangler defekt bytte bytt trenger vi dei de',en:'the and is to of in for on with not a an leak broken needs need please check replace this that are was it from at by'};
+const SETS={};for(const k in W)SETS[k]=new Set(W[k].split(' '));
+function detect(t){const tk=t.toLowerCase().match(/[a-zæøåäöüąćęłńóśźż]+/g)||[];const sc={pl:0,no:0,en:0};for(const w of tk)for(const k in sc)if(SETS[k].has(w))sc[k]++;if(/[ąćęłńśźż]/i.test(t))sc.pl+=3;if(/[æøå]/i.test(t))sc.no+=2;const e=Object.entries(sc).sort((a,b)=>b[1]-a[1]);return e[0][1]>0&&e[0][1]>e[1][1]?e[0][0]:''}
+function chunks(s){const parts=s.split(/(?<=[.!?\n])\s+/),out=[];let cur='';for(const p of parts){if((cur+' '+p).length>420&&cur){out.push(cur);cur=p}else cur=cur?cur+' '+p:p}if(cur)out.push(cur);return out.flatMap(c=>{const r=[];for(let i=0;i<c.length;i+=420)r.push(c.slice(i,i+420));return r})}
+async function mt(q,src,tgt){for(const tc of (tgt==='no'?['no','nb']:[tgt])){const sc=src==='no'?(tc==='nb'?'nb':'no'):src;const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+sc+'|'+tc);const j=await r.json();const x=j&&j.responseData&&j.responseData.translatedText;if(x&&!/MYMEMORY WARNING|INVALID/i.test(x)&&String(j.responseStatus)==='200')return x}throw new Error('mt')}
+async function translateText(s,src,tgt){const caps=s===s.toUpperCase()&&/[A-ZÆØÅĄĆĘŁŃÓŚŹŻ]/.test(s),base=caps?s.toLowerCase():s,out=[];for(const c of chunks(base))out.push(await mt(c,src,tgt));let r=out.join(' ');if(caps)r=r.charAt(0).toUpperCase()+r.slice(1);return r}
+const trBusy=new Set();
+function trNote(l){const src=(l.description||'').trim();if(!src)return '';const S=detect(src)||'pl';if(S===lang)return '';const c=l.tr&&l.tr[lang];
+ if(c&&c.s===src&&c.t)return `<div class="orig">🌐 ${esc(c.t)} <i>(${esc(t().trN)})</i></div>`;
+ const key=l.id+'|'+lang;if(!trBusy.has(key)){trBusy.add(key);const L=lang;translateText(src,S,L).then(async r=>{const tr={...(l.tr||{}),[L]:{s:src,t:r}};l.tr=tr;const u=await db.from('forklift_logs').update({tr}).eq('id',l.id);if(u.error)rep('Wózki: zapis tłumaczenia',u.error.message||'',{});if(page==='history')renderHistory()}).catch(e=>console.warn('trn',e)).finally(()=>trBusy.delete(key))}
+ return ''}
+const trCache=l=>l.tr&&l.tr[lang];
+const trPart=(l,n)=>{const c=trCache(l);return c&&c.p&&c.p[String(n).trim()]?c.p[String(n).trim()]:n};
+function trBtn(l){const src=(l.description||'').trim(),hasP=(l.parts||[]).length>0;if(!src&&!hasP)return '';const c=trCache(l);if(c&&c.s===src&&(c.p||!hasP))return '';return `<div class="acts" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn alt sm" data-tr="${l.id}">🌐 ${esc(t().trBtn)}</button></div>`}
+async function doTr(l,btn){const src=(l.description||'').trim(),L=lang,old=trCache(l);btn.disabled=true;btn.textContent='🌐 …';
+ try{let S=detect(src)||'Autodetect';if(S===L)S='Autodetect';let tt=old&&old.s===src&&old.t?old.t:(src?await translateText(src,S,L):'');const p={};
+  for(const x of (l.parts||[])){const n=String(x.name).trim();if(n&&!p[n]){try{p[n]=await translateText(n,'Autodetect',L)}catch(e){}}}
+  const tr={...(l.tr||{}),[L]:{s:src,t:tt,p}};l.tr=tr;const u=await db.from('forklift_logs').update({tr}).eq('id',l.id);if(u.error)rep('Wózki: zapis tłumaczenia',u.error.message||'',{});
+  if(page==='history')renderHistory()}
+ catch(e){rep('Wózki: tłumaczenie',String(e&&e.message||e),{});toast(t().trErr,1);btn.disabled=false;btn.textContent='🌐 '+t().trBtn}}
+let F=[],L=[],page='dash',fF='',fK='',statPeriod=365,role='worker',myName='';
+const fmtD=d=>d?String(d).split('-').reverse().join('.'):'';
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=Number(String(v).replace(',','.').replace(/\s/g,''));return isFinite(n)?n:NaN};
+const loc=()=>lang==='pl'?'pl-PL':lang==='no'?'nb-NO':'en-GB';
+const fmtN=n=>n==null?'—':Number(n).toLocaleString(loc(),{maximumFractionDigits:1});
+const uLabel=()=>'mth';
+const toast=(m,err)=>{const x=$('saveToast');x.textContent=m;x.classList.toggle('err',!!err);x.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>x.classList.remove('show'),2400)};
+const rep=(ti,m,d)=>{try{window.JarvisReport&&JarvisReport(ti,m,d)}catch(e){}};
+const logsOf=id=>L.filter(l=>l.forklift_id===id);
+const pk=n=>String(n||'').trim().toLowerCase();
+const fById=id=>F.find(f=>f.id===id);
+const since12=()=>new Date(Date.now()-365*864e5).toISOString().slice(0,10);
+function texts(){const T=t();document.title=T.title;$('ttl').textContent='🚜 '+T.title;$('tOverview').textContent=T.overview;$('tOverviewHint').textContent=T.overviewHint;$('tForklifts').textContent=T.forklifts;$('tAdd').textContent=T.add;$('tHist').textContent=T.histTitle;$('tHistHint').textContent=T.histHint;$('tAddE').textContent=T.addEntry;$('tFilter').textContent=T.filter;$('tParts').textContent=T.partsTitle;$('tPartsHint').textContent=T.partsHint;$('nStart').textContent=T.start;$('nF').textContent=T.fTab;$('nH').textContent=T.hTab;$('nP').textContent=T.pTab;
+  $('per').innerHTML=[[30,'d30'],[90,'d90'],[365,'d365'],[0,'allT']].map(([d,k])=>`<option value="${d}" ${d===statPeriod?'selected':''}>${esc(T[k])}</option>`).join('')}
+async function load(){
+  const a=await db.from('forklifts').select('*').order('nr',{ascending:true});
+  const b=await db.from('forklift_logs').select('*').order('log_date',{ascending:false}).order('created_at',{ascending:false}).limit(5000);
+  if(a.error||b.error){const er=a.error||b.error;rep('Wózki: błąd wczytywania',er.message||'',{});throw er}
+  F=a.data||[];L=b.data||[];
+}
+function go(p){page=p;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));render();window.scrollTo(0,0)}
+function render(){texts();if(page==='dash')renderDash();else if(page==='machines')renderMachines();else if(page==='history')renderHistory();else renderParts()}
+const natNr=(a,b)=>String(a.nr).localeCompare(String(b.nr),undefined,{numeric:true});
+function renderDash(){
+  const el=$('dashMachines'),T=t();
+  if(!F.length){el.innerHTML=`<div class="empty" style="grid-column:1/-1">${esc(T.none)}</div>`;return}
+  const s12=since12();
+  el.innerHTML=[...F].sort((a,b)=>(b.active-a.active)||natNr(a,b)).map(f=>{
+    const ls=logsOf(f.id),last=ls[0],rc=ls.filter(l=>l.kind==='repair'&&l.log_date>=s12).length,pc=ls.filter(l=>l.log_date>=s12).reduce((a,l)=>a+(l.parts||[]).reduce((x,p)=>x+(Number(p.qty)||0),0),0);
+    const lastRep=ls.find(l=>l.kind==='repair'),hot=lastRep&&lastRep.log_date>=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+    return `<button type="button" class="panel machineDash ${f.active?'':'off'} ${hot&&f.active?'hot':''}" data-f="${f.id}"><div class="topline"><div><div class="machineName">${esc(f.nr)}</div><div class="serial">${esc(f.model||'')}${f.model&&f.serial?' · ':''}${f.serial?'S/N '+esc(f.serial):''}</div></div><span class="badge ${f.active?(hot?'b-rep':'b-ok'):'b-off'}">${esc(f.active?(hot?T.repair:T.active):T.inactive)}</span></div><div class="machineMeta"><div><span class="mut">${esc(T.odo)}</span><b>${fmtN(f.odometer)} ${uLabel(f)}</b></div><div><span class="mut">${esc(T.last)}</span><b>${last?fmtD(last.log_date):'—'}</b></div><div><span class="mut">${esc(T.repairs12)}</span><b>${rc}</b></div><div><span class="mut">${esc(T.parts12)}</span><b>${pc} ${esc(T.pcs)}</b></div></div></button>`}).join('');
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fF=b.dataset.f;fK='';go('history')});
+}
+function renderMachines(){
+  const el=$('machineList');
+  if(!F.length){el.innerHTML=`<div class="empty">${esc(t().none)}</div>`;return}
+  el.innerHTML=[...F].sort((a,b)=>(b.active-a.active)||natNr(a,b)).map(f=>`<div class="item ${f.active?'':'off'}" data-f="${f.id}"><div class="topline"><div><div class="machineName" style="font-size:20px">${esc(f.nr)}</div><div class="serial">${esc(f.model||'—')} · S/N ${esc(f.serial||'—')}</div></div><span class="badge ${f.active?'b-ok':'b-off'}">${esc(f.active?t().active:t().inactive)}</span></div><div class="mut" style="margin-top:8px">${esc(t().odo)}: <b style="color:#fff">${fmtN(f.odometer)} ${uLabel(f)}</b> · ${logsOf(f.id).length} ${esc(t().entries)}</div>${f.note?`<div class="mut" style="margin-top:4px">${esc(f.note)}</div>`:''}</div>`).join('');
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>openForklift(fById(b.dataset.f)));
+}
+function renderHistory(){
+  const T=t();
+  $('fOptF').innerHTML=`<button type="button" data-ff="" class="${fF?'':'active'}">${esc(T.all)}</button>`+[...F].sort(natNr).map(f=>`<button type="button" data-ff="${f.id}" class="${fF===f.id?'active':''}">🚜 ${esc(f.nr)}</button>`).join('');
+  $('fOptK').innerHTML=`<button type="button" data-fk="" class="${fK?'':'active'}">${esc(T.all)}</button>`+KINDS.map(k=>`<button type="button" data-fk="${k}" class="${fK===k?'active':''}">${KICON[k]} ${esc(T[k])}</button>`).join('');
+  $('fOptF').querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{fF=b.dataset.ff;renderHistory()});
+  $('fOptK').querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{fK=b.dataset.fk;renderHistory()});
+  const list=L.filter(l=>(!fF||l.forklift_id===fF)&&(!fK||l.kind===fK)),el=$('unified');
+  $('filterToggle').classList.toggle('active',!!(fF||fK));
+  if(fF||fK)$('filterPanel').classList.remove('hidden');
+  el.innerHTML=list.length?list.map(l=>{const f=fById(l.forklift_id)||{nr:'?'},pc=(l.parts||[]).map(p=>`<span class="pc">${esc(trPart(l,p.name))} ×${esc(p.qty)}</span>`).join('');
+    return `<div class="item ent k-${esc(l.kind)}" data-e="${l.id}"><span class="historyType">${KICON[l.kind]||'🔧'} ${esc(T[l.kind]||l.kind)}</span><div class="eh"><b>🚜 ${esc(f.nr)}</b><span class="mut">${fmtD(l.log_date)}</span>${l.odometer!=null?`<span class="badge b-blue">${fmtN(l.odometer)} ${uLabel(f)}</span>`:''}</div>${l.description?`<div class="desc">${esc(l.description)}</div>${trNote(l)}`:''}${pc?`<div class="pcs">${pc}</div>`:''}${trBtn(l)}${l.done_by?`<div class="meta">${esc(T.by)}: <b style="color:#fff">${esc(l.done_by)}</b></div>`:''}</div>`}).join(''):`<div class="empty">${esc(T.noHist)}</div>`;
+  el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openEntry(L.find(x=>x.id===b.dataset.e)));
+  el.querySelectorAll('[data-tr]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();doTr(L.find(x=>x.id===b.dataset.tr),b)});
+}
+function partStats(ls){
+  const m=new Map();
+  for(const l of ls)for(const p of (l.parts||[])){const k=pk(p.name);if(!k)continue;const q=Number(p.qty)||0;let o=m.get(k);if(!o){o={name:String(p.name).trim(),qty:0,times:0,byF:new Map()};m.set(k,o)}o.qty+=q;o.times++;let b=o.byF.get(l.forklift_id);if(!b){b={qty:0,odos:[]};o.byF.set(l.forklift_id,b)}b.qty+=q;if(l.odometer!=null)b.odos.push(Number(l.odometer))}
+  return [...m.values()].sort((a,b)=>b.qty-a.qty);
+}
+function avgInterval(odos){const s=[...new Set(odos)].sort((a,b)=>a-b);if(s.length<2)return null;let d=0;for(let i=1;i<s.length;i++)d+=s[i]-s[i-1];return d/(s.length-1)}
+function renderParts(){
+  const T=t(),since=statPeriod?new Date(Date.now()-statPeriod*864e5).toISOString().slice(0,10):'',ls=L.filter(l=>!since||l.log_date>=since),ps=partStats(ls),rc=ls.filter(l=>l.kind==='repair').length,tot=ps.reduce((a,p)=>a+p.qty,0);
+  $('partStats').innerHTML=`<div class="sum"><div><b>${ls.length}</b><span>${esc(T.total2)}</span></div><div><b>${rc}</b><span>${esc(T.repairs2)}</span></div><div><b>${tot}</b><span>${esc(T.partsTot)}</span></div></div>`+(ps.length?`<div class="list" style="margin-top:0">`+ps.map(p=>`<div class="item" style="cursor:default"><div class="pt"><b>${esc(p.name)}</b><b>${p.qty} ${esc(T.pcs)}</b></div><div class="mut" style="margin-top:3px">${p.times} ${esc(T.times)}</div><div class="pcs">${[...p.byF.entries()].map(([id,b])=>{const f=fById(id)||{nr:'?'},a=avgInterval(b.odos);return `<span class="pc">🚜 ${esc(f.nr)} ×${b.qty}${a?` · ${esc(T.avgEvery)} ${fmtN(a)} ${uLabel(f)}`:''}</span>`}).join('')}</div></div>`).join('')+`</div>`:`<div class="empty">${esc(T.noParts)}</div>`);
+}
+const openM=h=>{$('sheet').innerHTML=h;$('modal').classList.add('open')},closeM=()=>$('modal').classList.remove('open');
+$('modal').onclick=e=>{if(e.target===$('modal'))closeM()};
+function openForklift(f){
+  const e=!!f,T=t();
+  openM(`<div class="head"><h2>🚜 ${esc(e?T.edit:T.add)}</h2><button type="button" class="btn alt" id="fx">✕</button></div><div class="form" style="margin-top:12px">
+  <label class="wide">${esc(T.nr)}<input id="fnr" value="${esc(f?.nr||'')}" maxlength="30"></label>
+  <label>${esc(T.model)}<input id="fmodel" value="${esc(f?.model||'')}" maxlength="80"></label><label>${esc(T.serial)}<input id="fser" value="${esc(f?.serial||'')}" maxlength="60"></label>
+  <label class="wide">${esc(T.curOdo)} (mth)<input id="fodo" inputmode="decimal" value="${f?.odometer!=null?esc(f.odometer):''}"></label>
+  ${e?`<label class="wide">${esc(T.status)}<select id="fact"><option value="1" ${f.active?'selected':''}>${esc(T.active)}</option><option value="0" ${f.active?'':'selected'}>${esc(T.inactive)}</option></select></label>`:''}
+  <label class="wide">${esc(T.note)}<textarea id="fnote" maxlength="500">${esc(f?.note||'')}</textarea></label></div>
+  <div class="actions">${e&&['admin','supervisor'].includes(role)?`<button class="btn red" id="fdel" type="button">${esc(T.del)}</button>`:''}<button class="btn alt" id="fcancel" type="button">${esc(T.cancel)}</button><button class="btn" id="fsave" type="button">${esc(T.save)}</button></div>`);
+  $('fcancel').onclick=closeM;$('fx').onclick=closeM;
+  $('fsave').onclick=async()=>{
+    const nr=$('fnr').value.trim();if(!nr)return toast(T.needNr,1);
+    const odo=num($('fodo').value);if(Number.isNaN(odo))return toast(T.needOdo,1);
+    const row={nr,model:$('fmodel').value.trim()||null,serial:$('fser').value.trim()||null,odometer:odo,unit:'mth',note:$('fnote').value.trim()||null};
+    if(e)row.active=$('fact').value==='1';else row.created_by=myName;
+    const r=e?await db.from('forklifts').update(row).eq('id',f.id):await db.from('forklifts').insert(row);
+    if(r.error){rep('Wózki: zapis wózka',r.error.message||'',{});return toast(/duplicate|unique/i.test(r.error.message||'')?T.dup:T.err,1)}
+    closeM();await load().catch(()=>{});render();toast(T.saved);
+  };
+  if($('fdel'))$('fdel').onclick=async()=>{if(!confirm(T.confirmDelF))return;const r=await db.from('forklifts').delete().eq('id',f.id);if(r.error){rep('Wózki: usuwanie wózka',r.error.message||'',{});return toast(T.err,1)}closeM();if(fF===f.id)fF='';await load().catch(()=>{});render()};
+}
+const partRow=p=>`<div class="partPick"><input list="pdl" class="pn" placeholder="${esc(t().partName)}" value="${esc(p?.name||'')}" maxlength="60"><input class="pq" inputmode="numeric" placeholder="${esc(t().qty)}" value="${esc(p?.qty??1)}"><button type="button" class="px">✕</button></div>`;
+function openEntry(en){
+  const e=!!en,T=t();
+  if(!F.length)return toast(T.needF,1);
+  const names=[...new Set([...PART_HINTS,...L.flatMap(l=>(l.parts||[]).map(p=>String(p.name).trim()))])];
+  const sel=en?en.forklift_id:(fF&&fById(fF)?fF:[...F].sort((a,b)=>(b.active-a.active)||natNr(a,b))[0].id),f0=fById(sel);
+  openM(`<div class="head"><h2>🔧 ${esc(e?T.edit:T.addEntry)}</h2><button type="button" class="btn alt" id="ex">✕</button></div><div class="form" style="margin-top:12px">
+  <label>${esc(T.forklift)}<select id="ef">${[...F].sort(natNr).map(f=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(f.nr)}${f.model?' — '+esc(f.model):''}</option>`).join('')}</select></label>
+  <label>${esc(T.kind)}<select id="ekind">${KINDS.map(k=>`<option value="${k}" ${(en?.kind||'repair')===k?'selected':''}>${KICON[k]} ${esc(T[k])}</option>`).join('')}</select></label>
+  <label>${esc(T.date)}<input type="date" id="edate" value="${esc(en?.log_date||new Date().toISOString().slice(0,10))}"></label>
+  <label><span id="eul">${esc(T.odo)} (${uLabel(f0)})</span><input id="eodo" inputmode="decimal" value="${en?(en.odometer!=null?esc(en.odometer):''):(f0.odometer!=null?esc(f0.odometer):'')}"></label>
+  <label class="wide">${esc(T.by)}<input id="eby" value="${esc(en?.done_by||myName)}" maxlength="60"></label>
+  <label class="wide">${esc(T.what)}<textarea id="edesc" maxlength="1500">${esc(en?.description||'')}</textarea></label>
+  <div class="wide"><span style="font-size:12px;color:#cbd5e1">${esc(T.usedParts)}</span><div class="partsPick" id="plist">${(en?.parts||[]).map(partRow).join('')}</div><datalist id="pdl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="btn alt" id="padd" style="margin-top:8px">${esc(T.addPart)}</button></div></div>
+  <div class="actions">${e?`<button class="btn red" id="edel" type="button">${esc(T.del)}</button>`:''}<button class="btn alt" id="ecancel" type="button">${esc(T.cancel)}</button><button class="btn" id="esave" type="button">${esc(T.save)}</button></div>`);
+  const wire=()=>$('plist').querySelectorAll('.px').forEach(b=>b.onclick=()=>b.parentElement.remove());wire();
+  $('padd').onclick=()=>{$('plist').insertAdjacentHTML('beforeend',partRow(null));wire();$('plist').lastElementChild.querySelector('.pn').focus()};
+  $('ef').onchange=()=>{const f=fById($('ef').value);$('eul').textContent=`${T.odo} (${uLabel(f)})`;if(!e)$('eodo').value=f.odometer!=null?f.odometer:''};
+  $('ecancel').onclick=closeM;$('ex').onclick=closeM;
+  $('esave').onclick=async()=>{
+    const fid=$('ef').value,f=fById(fid),kind=$('ekind').value,desc=$('edesc').value.trim(),odo=num($('eodo').value);
+    if(Number.isNaN(odo))return toast(T.needOdo,1);
+    if(kind!=='reading'&&!desc)return toast(T.needDesc,1);
+    const parts=[...$('plist').querySelectorAll('.partPick')].map(r=>({name:r.querySelector('.pn').value.trim(),qty:Math.max(0,Number(String(r.querySelector('.pq').value).replace(',','.'))||0)})).filter(p=>p.name&&p.qty>0);
+    const row={forklift_id:fid,log_date:$('edate').value||new Date().toISOString().slice(0,10),kind,odometer:odo,description:desc||null,done_by:$('eby').value.trim()||null,parts,tr:{}};
+    if(!e)row.created_by=myName;
+    const r=e?await db.from('forklift_logs').update(row).eq('id',en.id):await db.from('forklift_logs').insert(row);
+    if(r.error){rep('Wózki: zapis wpisu',r.error.message||'',{});return toast(T.err,1)}
+    if(odo!=null&&(f.odometer==null||odo>Number(f.odometer))){const u=await db.from('forklifts').update({odometer:odo}).eq('id',fid);if(u.error)rep('Wózki: aktualizacja przebiegu',u.error.message||'',{})}
+    closeM();await load().catch(()=>{});render();toast(T.saved);
+  };
+  if($('edel'))$('edel').onclick=async()=>{if(!confirm(T.confirmDel))return;const r=await db.from('forklift_logs').delete().eq('id',en.id);if(r.error){rep('Wózki: usuwanie wpisu',r.error.message||'',{});return toast(T.err,1)}closeM();await load().catch(()=>{});render()};
+}
+$('addF').onclick=()=>openForklift(null);
+$('addE').onclick=()=>openEntry(null);
+$('filterToggle').onclick=()=>$('filterPanel').classList.toggle('hidden');
+$('per').onchange=e=>{statPeriod=Number(e.target.value);renderParts()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
+$('home').onclick=()=>{try{if(parent!==window){parent.postMessage({type:'vf-open-lobby'},'*');return}}catch(e){}location.href=new URL('../',location.href).href};
+window.addEventListener('message',e=>{if(e.data?.type==='vf-language'&&I[e.data.language]){lang=e.data.language;try{localStorage.setItem('vf-language',lang)}catch(x){}render()}});
+window.addEventListener('storage',e=>{if(e.key==='vf-language'&&I[e.newValue]){lang=e.newValue;render()}});
+if(parent!==window)try{parent.postMessage({type:'vf-language-request'},'*')}catch(e){}
+['gesturestart','gesturechange','gestureend'].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
+(async()=>{
+  texts();
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)return location.href=new URL('../',location.href).href;
+  try{const {data:p}=await db.from('profiles').select('role,full_name').eq('id',session.user.id).maybeSingle();role=p?.role||'worker';myName=String(p?.full_name||session.user.email||'').trim().split(/\s+/)[0]||''}catch(e){}
+  try{await load();render()}catch(e){$('dashMachines').innerHTML=`<div class="empty" style="grid-column:1/-1">${esc(t().loadErr)}</div>`}
+})();
+</script>
+</body></html>

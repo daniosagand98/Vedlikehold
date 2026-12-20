@@ -56,15 +56,15 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .acts .btn{flex:1 1 0;min-width:0;padding:12px 4px;font-size:14px;white-space:nowrap}
 .orig{color:var(--muted);font-size:12px;margin-top:6px}.del{color:#ffb4b4;font-size:12px;margin-top:6px}
 #viewer{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.95);display:none;align-items:center;justify-content:center;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}#viewer.open{display:flex}#viewer img{max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:center;pointer-events:none}#viewer button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:22px;z-index:1}
-</style>
+.ro #addBtn,.ro [data-del]{display:none!important}.ro .seg button{pointer-events:none}.ro .seg button:not(.on){opacity:.4}.ro textarea,.ro input[data-t]{opacity:.85}.roBadge{display:none}.ro .roBadge{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(148,163,184,.2);color:#cbd5e1}</style>
 </head>
 <body><main class="app">
-<header class="top"><button class="iconbtn" id="homeBtn" aria-label="Lobby">🏠</button><div style="flex:1"><h1>Planer</h1><small id="sub"></small></div><button class="iconbtn" id="histBtn" aria-label="hist">🕘</button><button class="iconbtn" id="addBtn" aria-label="+">+</button></header>
+<header class="top"><button class="iconbtn" id="homeBtn" aria-label="Lobby">🏠</button><div style="flex:1"><h1>Planer<span class="roBadge" id="roB"></span></h1><small id="sub"></small></div><button class="iconbtn" id="histBtn" aria-label="hist">🕘</button><button class="iconbtn" id="addBtn" aria-label="+">+</button></header>
 <div class="bar"><input id="q" type="search"><div class="chips" id="chips"><button class="chip on" data-f="active"></button><button class="chip" data-f="fav"></button><button class="chip" data-f="mine"></button><button class="chip" data-f="all"></button><button class="chip" data-f="done"></button><button class="chip" data-f="ign"></button></div></div>
 <div class="chips" id="sorts" style="margin:0 0 8px"><span class="muted" id="sortLbl" style="align-self:center;font-size:13px;margin-right:2px"></span><button class="chip on" data-s="prio"></button><button class="chip" data-s="date"></button><button class="chip" data-s="num"></button></div>
 <div id="note" class="muted" style="font-size:13px;margin:0 2px 8px"></div>
 <div id="list"></div>
-<footer class="appFooter">Planer v1.7.1<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
+<footer class="appFooter">Planer v1.8.0<br>Created and designed by: <a href="https://dwsystem.eu" target="_blank" rel="noopener">DWSystem</a></footer>
 </main>
 <div class="modal" id="addModal"><div class="sheet"><h2 id="nHead" style="margin:0 0 6px"></h2><label class="btn" id="pdfLbl" style="display:block;text-align:center;margin:8px 0 4px;cursor:pointer;padding:12px">📄 <span id="pdfTxt"></span><input id="pdfIn" type="file" accept="application/pdf,.pdf" class="hidden"></label><label id="nLt"></label><input id="nTitle" maxlength="140"><label id="nLo"></label><input id="nObj" maxlength="80" placeholder="VF.50 Pakkeri"><label id="nLd"></label><textarea id="nDesc"></textarea><div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="nCancel" style="flex:1"></button><button class="btn primary" id="nSave" style="flex:1"></button></div></div></div>
 <div class="modal" id="histModal"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="histTitle" style="margin:0"></h2><button class="btn" id="histClose">✕</button></div><div id="histList" style="margin-top:10px;font-size:13px;line-height:1.6"></div></div></div>
@@ -104,7 +104,7 @@ const isFav=j=>favS.has(j.nr),isIgn=j=>ignS.has(j.nr);
 async function savePrefs(){if(!uid)return;const {error}=await db.from('user_prefs').upsert({user_id:uid,planer:{fav:[...favS],ign:[...ignS]}},{onConflict:'user_id'});if(error)toast(t().err+': '+error.message)}
 let jobs=[],workers=['Daniel','Adam','Kenneth','Kevin','Tobias'],f='active',open=new Set(),wcfg={add:[],del:[]},profW=[];
 function rebuildW(){workers=[...new Set(['Daniel','Adam','Kenneth','Kevin','Tobias',...profW,...(wcfg.add||[])])].filter(w=>w!=='Karen'&&!(wcfg.del||[]).includes(w))}
-async function saveW(){const {error}=await db.from('app_state').upsert({id:11,payload:{workers:wcfg}},{onConflict:'id'});if(error)toast(t().err+': '+error.message)}
+async function saveW(){if(RO)return;const {error}=await db.from('app_state').upsert({id:11,payload:{workers:wcfg}},{onConflict:'id'});if(error)toast(t().err+': '+error.message)}
 const toast=m=>{const x=$('toast');x.textContent=m;x.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>x.style.display='none',2600)};
 const my=j=>j.my||(j.my={});const wl=w=>w==='__ext'?t().ext:w;let byName='Daniel';
 function logc(j,ty,a,b){const m=my(j);(m.log=m.log||[]).push({t:new Date().toISOString(),by:byName,ty,a:a==null?'':String(a),b:b==null?'':String(b)});if(m.log.length>80)m.log=m.log.slice(-80)}
@@ -115,7 +115,7 @@ const fdt=iso=>{const d=new Date(iso),p=n=>String(n).padStart(2,'0');return p(d.
 const dm=s=>s?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(2,4):'';
 const objOf=j=>j.eg.obj||'—';
 const photoUrl=(j,i)=>SB_URL+'/storage/v1/object/public/'+BUCKET+'/planer/'+encodeURIComponent(j.nr)+'/'+i+'.jpg';
-async function save(j){const {error}=await db.from('planner_jobs').upsert({nr:j.nr,eg:j.eg,my:j.my||{},manual:!!j.manual,updated_at:new Date().toISOString()},{onConflict:'nr'});if(error)toast(t().err+': '+error.message)}
+let RO=false;async function save(j){if(RO)return;const {error}=await db.from('planner_jobs').upsert({nr:j.nr,eg:j.eg,my:j.my||{},manual:!!j.manual,updated_at:new Date().toISOString()},{onConflict:'nr'});if(error)toast(t().err+': '+error.message)}
 /* ---- język: tekst pracy w języku wybranym w lobby ---- */
 const W={pl:'i w na nie jest się do z że to po przy dla trzeba praca nowy nowa uszkodzony uszkodzona wymienić naprawić oraz przez jak lub ale czy proszę zepsuty zepsuta wyciek wycieka maszyna',no:'og på er det som av for ikke til en et med har den kan å ødelagte lekasje ruller hva her da ein eit seier sjå så skal må mangler defekt bytte bytt trenger vi dei de',en:'the and is to of in for on with not a an leak broken needs need please check replace this that are was it from at by'};
 const SETS={};for(const k in W)SETS[k]=new Set(W[k].split(' '));
@@ -158,32 +158,32 @@ function card(j){const T=t(),m=my(j),s=m.status||'todo',p=m.prio||'',op=open.has
   <label>${T.lPr}</label><div class="seg pr" data-k="prio">${['high','med','low'].map(k=>`<button data-v="${k}" class="${p===k?'on':''}">${T.pr[k]}</button>`).join('')}<button data-v="" class="${!p?'on':''}">${T.pr.no}</button></div>
   <label>${T.lSt}</label><div class="seg" data-k="status">${Object.keys(T.st).map(k=>`<button data-v="${k}" class="${s===k?'on':''}">${T.st[k]}</button>`).join('')}</div>
   <label>${T.lWho}</label><div class="seg" data-k="who">${[...workers,'__ext'].map(w=>`<button data-v="${esc(w)}" class="${who.includes(w)?'on':''}">${esc(wl(w))}</button>`).join('')}</div>
-  ${who.includes('__ext')?`<input data-t="extName" maxlength="80" placeholder="${esc(T.extName)}" value="${esc(m.extName||'')}" style="margin-top:8px">`:''}
-  <label>${T.lNeed}</label><textarea data-t="need" placeholder="${esc(T.phNeed)}">${esc(m.need||'')}</textarea>${trNote(j,'need')}
-  <label>${T.lNote}</label><textarea data-t="note">${esc(m.note||'')}</textarea>${trNote(j,'note')}
+  ${who.includes('__ext')?`<input data-t="extName"${RO?' readonly':''} maxlength="80" placeholder="${esc(T.extName)}" value="${esc(m.extName||'')}" style="margin-top:8px">`:''}
+  <label>${T.lNeed}</label><textarea data-t="need"${RO?' readonly':''} placeholder="${esc(T.phNeed)}">${esc(m.need||'')}</textarea>${trNote(j,'need')}
+  <label>${T.lNote}</label><textarea data-t="note"${RO?' readonly':''}>${esc(m.note||'')}</textarea>${trNote(j,'note')}
   ${(m.log&&m.log.length)?`<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🕘 ${T.hist} (${m.log.length})</summary><div style="font-size:13px;line-height:1.7;margin-top:6px">${[...m.log].reverse().map(l=>`<div><span class="muted">${fdt(l.t)} · ${esc(l.by)}</span> — ${esc(evText(l))}</div>`).join('')}</div></details>`:''}
   <div class="acts" style="margin-top:10px;display:flex;gap:6px"><button class="btn" data-print>🖨 ${T.print}</button><button class="btn" data-ign>${isIgn(j)?T.unIgn:T.ignBtn}</button><button class="btn red" data-del>🗑 ${T.del}</button></div></div>`}
  return h+'</div>'}
-function applyText(){const T=t();paintSort();document.documentElement.lang=lang==='no'?'nb':lang;$('q').placeholder=T.search;document.querySelectorAll('#chips .chip').forEach(b=>b.textContent=T[b.dataset.f]);$('pdfTxt').textContent=T.pdfBtn;
+function applyText(){const T=t();paintSort();document.documentElement.lang=lang==='no'?'nb':lang;$('q').placeholder=T.search;document.querySelectorAll('#chips .chip').forEach(b=>b.textContent=T[b.dataset.f]);$('pdfTxt').textContent=T.pdfBtn;$('roB').textContent=({pl:'👁 Podgląd',en:'👁 View only',no:'👁 Kun visning'})[lang]||'👁';
  $('nHead').textContent=T.nHead;$('nLt').textContent=T.nT;$('nLo').textContent=T.nO;$('nLd').textContent=T.nD;$('nCancel').textContent=T.cancel;$('nSave').textContent=T.add}
 function render(){const T=t(),vj=jobs.filter(j=>!isIgn(j)),act=vj.filter(j=>(my(j).status||'todo')!=='done').length;$('sub').textContent=T.sub.replace('%a',act).replace('%t',vj.length);
  const list=jobs.filter(passes).sort(cmp);$('list').innerHTML=list.length?list.map(card).join(''):`<p class="muted" style="text-align:center;padding:30px">${T.none}</p>`}
 $('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('on',x===b));render()};
 $('q').addEventListener('input',render);
-async function removeJob(j){const pics=j.eg.pics||0;if(pics){try{await db.storage.from(BUCKET).remove(Array.from({length:pics},(_,i)=>'planer/'+j.nr+'/'+(i+1)+'.jpg'))}catch(e){}}const {error}=await db.from('planner_jobs').delete().eq('nr',j.nr);if(error){toast(error.message);return false}jobs=jobs.filter(x=>x!==j);return true}
+async function removeJob(j){if(RO)return false;const pics=j.eg.pics||0;if(pics){try{await db.storage.from(BUCKET).remove(Array.from({length:pics},(_,i)=>'planer/'+j.nr+'/'+(i+1)+'.jpg'))}catch(e){}}const {error}=await db.from('planner_jobs').delete().eq('nr',j.nr);if(error){toast(error.message);return false}jobs=jobs.filter(x=>x!==j);return true}
 $('list').addEventListener('click',async e=>{
  const ph=e.target.closest('[data-ph]');if(ph){openViewer(ph.src);return}
  const c=e.target.closest('.card');if(!c)return;const j=jobs.find(x=>x.nr===c.dataset.nr);if(!j)return;
  if(e.target.closest('[data-star]')){isFav(j)?favS.delete(j.nr):favS.add(j.nr);savePrefs();render();return}
  if(e.target.closest('[data-print]')){pickPrint(j);return}
  if(e.target.closest('[data-ign]')){isIgn(j)?ignS.delete(j.nr):ignS.add(j.nr);savePrefs();render();return}
- if(e.target.closest('[data-del]')){if(!confirm(t().delQ))return;if(await removeJob(j))render();return}
+ if(RO&&e.target.closest('[data-del],.seg button'))return;if(e.target.closest('[data-del]')){if(!confirm(t().delQ))return;if(await removeJob(j))render();return}
  const seg=e.target.closest('.seg button');
  if(seg){const k=seg.parentElement.dataset.k,v=seg.dataset.v,m=my(j);if(k==='who'){const a=new Set(m.who||[]);if(a.has(v)){a.delete(v);logc(j,'whoDel','',v)}else{a.add(v);logc(j,'whoAdd','',v)}m.who=[...a]}else{const old=m[k]||(k==='status'?'todo':'');if(old!==v)logc(j,k,old,v);m[k]=v;if(k==='status'){if(v==='done')m.doneAt=new Date().toISOString();else delete m.doneAt}}save(j);render();return}
  if(e.target.closest('[data-tog]')){open.has(j.nr)?open.delete(j.nr):open.add(j.nr);render()}});
-$('list').addEventListener('change',e=>{const x=e.target.closest('textarea[data-t],input[data-t]');if(!x)return;const c=x.closest('.card'),j=jobs.find(q=>q.nr===c.dataset.nr);if(!j)return;{const k=x.dataset.t,nv=x.value.trim();if((my(j)[k]||'')!==nv)logc(j,k,'',nv);my(j)[k]=nv}save(j);const top=window.scrollY;render();window.scrollTo(0,top)});
+$('list').addEventListener('change',e=>{if(RO)return;const x=e.target.closest('textarea[data-t],input[data-t]');if(!x)return;const c=x.closest('.card'),j=jobs.find(q=>q.nr===c.dataset.nr);if(!j)return;{const k=x.dataset.t,nv=x.value.trim();if((my(j)[k]||'')!==nv)logc(j,k,'',nv);my(j)[k]=nv}save(j);const top=window.scrollY;render();window.scrollTo(0,top)});
 /* ---- nowa praca ---- */
-$('addBtn').onclick=()=>{$('nTitle').value=$('nObj').value=$('nDesc').value='';$('addModal').classList.add('open');setTimeout(()=>$('nTitle').focus(),50)};
+$('addBtn').onclick=()=>{if(RO)return;$('nTitle').value=$('nObj').value=$('nDesc').value='';$('addModal').classList.add('open');setTimeout(()=>$('nTitle').focus(),50)};
 function pickPrint(j){let m=document.getElementById('prModal');if(m)m.remove();m=document.createElement('div');m.id='prModal';m.className='modal open';
  m.innerHTML=`<div class="sheet"><h2 style="margin:0 0 12px">🖨 ${esc(t().prPick)}</h2><div style="display:flex;flex-direction:column;gap:8px"><button class="btn" data-pl="pl">🇵🇱 Polski</button><button class="btn" data-pl="en">🇬🇧 English</button><button class="btn" data-pl="no">🇳🇴 Norsk</button><button class="btn" data-pl="x">✕</button></div></div>`;
  m.onclick=ev=>{const b=ev.target.closest('[data-pl]');if(ev.target===m||(b&&b.dataset.pl==='x')){m.remove();return}if(b){const L=b.dataset.pl;m.remove();printJob(j,L)}};document.body.appendChild(m)}
@@ -282,7 +282,7 @@ window.addEventListener('storage',e=>{if(e.key==='vf-language'&&I[e.newValue]){l
 if(parent!==window)try{parent.postMessage({type:'vf-language-request'},'*')}catch(e){}
 /* ---- start + sprzątanie zrobionych po 30 dniach ---- */
 (async()=>{applyText();
- const {data:{session}}=await db.auth.getSession();if(!session)return location.href=new URL('../',location.href).href;uid=session.user.id;
+ const {data:{session}}=await db.auth.getSession();if(!session)return location.href=new URL('../',location.href).href;uid=session.user.id;try{const {data:vw}=await db.from('profiles').select('readonly_modules').eq('id',uid).maybeSingle();RO=!!(vw&&Array.isArray(vw.readonly_modules)&&vw.readonly_modules.includes('planer'))}catch(e){}if(RO)document.body.classList.add('ro');
  try{const {data:up}=await db.from('user_prefs').select('planer').eq('user_id',uid).maybeSingle();if(up&&up.planer){favS=new Set(up.planer.fav||[]);ignS=new Set(up.planer.ign||[])}else prefsNew=true}catch(e){}
  try{const {data:me}=await db.from('profiles').select('full_name').eq('id',session.user.id).maybeSingle();if(me&&me.full_name)byName=String(me.full_name).split(' ')[0]}catch(e){}
  try{const {data:ro}=await db.from('app_state').select('payload').eq('id',11).maybeSingle();profW=((ro&&ro.payload&&ro.payload.all)||[]).map(String)}catch(e){}
